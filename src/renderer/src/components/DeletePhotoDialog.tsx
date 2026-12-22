@@ -3,8 +3,11 @@ import { useState, type ReactNode } from 'react';
 import { LuFolder, LuLayers, LuLock, LuSun, LuTrash2 } from 'react-icons/lu';
 
 import { api } from '../api';
+import { coverCandidates, joinNames, placesIn } from '../deletion';
 import { projectsWith } from '../status';
 import { useScrim } from '../theme';
+
+import { focusCancel, useEscape } from './dialog-keys';
 
 import type { DeleteResult, Library, Photo, Project } from '../../../shared/api';
 
@@ -16,27 +19,13 @@ type Props = {
   onDeleted: (result: DeleteResult) => void;
 };
 
-const Item = ({ icon: Icon, children }: { icon: typeof LuLayers; children: ReactNode }) => (
+/** A line of "Se borra". */
+export const DeletedItem = ({ icon: Icon, children }: { icon: typeof LuLayers; children: ReactNode }) => (
   <div className='flex items-start gap-2.5'>
     <Icon className='mt-0.5 size-3.5 shrink-0 text-coral' />
     <span className='t-label text-ash'>{children}</span>
   </div>
 );
-
-/** "galería y vista previa", "portada" …: where a photo appears in a project. */
-const placesIn = (project: Project, key: string) => {
-  const places = [
-    project.coverKey === key && 'portada',
-    project.gallery.some(r => r.keys.includes(key)) && 'galería',
-    project.preview.some(r => r.keys.includes(key)) && 'vista previa',
-    project.blueToColorKey === key && 'bloque de azul a color',
-  ].filter((place): place is string => Boolean(place));
-
-  return places.length > 1 ? `${places.slice(0, -1).join(', ')} y ${places.at(-1)}` : places[0];
-};
-
-const joinNames = (names: Array<string>) =>
-  names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)}` : (names[0] ?? '');
 
 /**
  * "05 · Eliminar foto — confirmación" in the Figma file: what goes away, and,
@@ -47,25 +36,12 @@ const joinNames = (names: Array<string>) =>
 export const DeletePhotoDialog = ({ photo, library, isOpen, onClose, onDeleted }: Props) => {
   const usedIn = projectsWith(library, photo.key);
   const coverOf = usedIn.filter(p => p.coverKey === photo.key);
-  const photoByKey = new Map(library.photos.map(p => [p.key, p]));
   const scrim = useScrim();
   const [covers, setCovers] = useState<Record<string, string>>({});
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /** Option labels for a project's other photos: the title, plus the file when two share it. */
-  const candidates = (project: Project) => {
-    const others = project.photoKeys
-      .filter(key => key !== photo.key)
-      .map(key => photoByKey.get(key))
-      .filter((p): p is Photo => Boolean(p));
-
-    return others.map(p => ({
-      photo: p,
-      label: others.filter(o => o.title === p.title).length > 1 ? `${p.title} · ${p.file}` : p.title,
-    }));
-  };
-
+  const candidates = (project: Project) => coverCandidates(library, project, [photo.key]);
   const blocked = coverOf.filter(p => candidates(p).length === 0);
   const ready = blocked.length === 0 && coverOf.every(p => covers[p._id]);
 
@@ -85,7 +61,9 @@ export const DeletePhotoDialog = ({ photo, library, isOpen, onClose, onDeleted }
     if (!deleting) onClose();
   };
 
-  const places = usedIn.map(p => `${p.title} (${placesIn(p, photo.key)})`);
+  useEscape(close);
+
+  const places = usedIn.map(p => `${p.title} (${placesIn(p, [photo.key])})`);
 
   return (
     <Modal
@@ -101,7 +79,12 @@ export const DeletePhotoDialog = ({ photo, library, isOpen, onClose, onDeleted }
       closeOnClickOutside={false}
       className='w-[32.5rem] max-w-[calc(100vw-2rem)] rounded-[0.875rem] border border-border bg-raised shadow-[0_24px_64px_rgba(0,0,0,0.6)]'
     >
-      <div role='alertdialog' aria-labelledby='delete-photo-title' className='flex flex-col gap-[1.125rem] p-6'>
+      <div
+        ref={focusCancel}
+        role='alertdialog'
+        aria-labelledby='delete-photo-title'
+        className='flex flex-col gap-[1.125rem] p-6'
+      >
         <div className='flex items-start gap-4'>
           <div className='h-[5.625rem] w-[4.5rem] shrink-0 overflow-hidden rounded-md bg-graphite'>
             {photo.thumbUrl && <img src={photo.thumbUrl} alt='' draggable={false} className='size-full object-cover' />}
@@ -123,12 +106,12 @@ export const DeletePhotoDialog = ({ photo, library, isOpen, onClose, onDeleted }
         <div className='flex flex-col gap-2.5 rounded-lg border border-border bg-background p-3.5'>
           <span className='eyebrow'>Se borra</span>
           {photo.status === 'uploaded' && (
-            <Item icon={LuLayers}>
+            <DeletedItem icon={LuLayers}>
               El original y sus versiones en Cloudinary (lina/photos/{photo.file.replace(/\.[^.]+$/, '')})
-            </Item>
+            </DeletedItem>
           )}
-          <Item icon={LuLock}>La foto en Sanity: título, descripción, lugar y datos de toma</Item>
-          {places.length > 0 && <Item icon={LuFolder}>Su lugar en {joinNames(places)}</Item>}
+          <DeletedItem icon={LuLock}>La foto en Sanity: título, descripción, lugar y datos de toma</DeletedItem>
+          {places.length > 0 && <DeletedItem icon={LuFolder}>Su lugar en {joinNames(places)}</DeletedItem>}
         </div>
 
         {coverOf.map(project => {
@@ -177,7 +160,14 @@ export const DeletePhotoDialog = ({ photo, library, isOpen, onClose, onDeleted }
         )}
 
         <div className='flex items-center justify-end gap-2.5'>
-          <Button color='primary' variant='text' size='small' onClick={close} disabled={deleting}>
+          <Button
+            color='primary'
+            variant='text'
+            size='small'
+            className='dialog-cancel'
+            onClick={close}
+            disabled={deleting}
+          >
             Cancelar
           </Button>
           <Button color='alert' size='small' onClick={() => void confirm()} disabled={!ready} isLoading={deleting}>

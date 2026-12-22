@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
-import { PROJECT_REFS, patchWithout, photosOf, type Referrer } from './deletion';
 import { loadLibrary } from './library';
+import { PROJECT_REFS, patchWithout, photosOf, type Referrer } from './project-patches';
 import { mutate, query } from './sanity';
 
 const newKey = () => randomUUID().replaceAll('-', '').slice(0, 12);
@@ -61,7 +61,7 @@ export const movePhoto = async (photoId: string, fromId: string | null, toId: st
       throw new Error(`Es la portada de ${source.title ?? fromId}: elige otra portada antes de moverla.`);
     }
 
-    mutations.push(patchWithout(source, photoId, undefined));
+    mutations.push(patchWithout(source, [photoId], undefined));
   }
 
   if (!photosOf(target).has(photoId)) mutations.push(await appendToGallery(toId, photoId));

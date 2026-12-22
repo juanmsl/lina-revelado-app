@@ -10,7 +10,7 @@ import { Dialog } from './Dialog';
 import type { Library, Photo, Project } from '../../../shared/api';
 
 /** Versions Cloudinary makes for a photo: the watermarked ladder (6) or only lina_page. */
-export const versionsOf = (photo: Photo) => (photo.watermark ? 6 : 1);
+const versionsOf = (photo: Photo) => (photo.watermark ? 6 : 1);
 
 /** The project a photo leaves when it moves: the one in view, or its only project (none when ambiguous). */
 const sourceOf = (library: Library, photo: Photo, viewed: Project | null) => {

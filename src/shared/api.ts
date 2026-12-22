@@ -252,10 +252,10 @@ export type Progress = {
 };
 
 /**
- * After deleting a photo: the library read again and, if Cloudinary could not
- * delete the files (the photo is already gone from Sanity), why.
+ * After deleting photos: the library read again and the files Cloudinary could
+ * not delete (their photos are already gone from Sanity), with the reason.
  */
-export type DeleteResult = { library: Library; cloudinaryError: string | null };
+export type DeleteResult = { library: Library; cloudinaryErrors: Array<{ file: string; message: string }> };
 
 export type PublishResult = { signed: number; withoutFile: number; deployed: boolean; publishedAt: string };
 
@@ -362,6 +362,8 @@ export type ReveladoApi = {
    * and then its original and versions from Cloudinary.
    */
   deletePhoto: (photoId: string, newCovers: Record<string, string>) => Promise<DeleteResult>;
+  /** The same for several photos: one Sanity transaction for all of them, then Cloudinary file by file. */
+  deletePhotos: (photoIds: Array<string>, newCovers: Record<string, string>) => Promise<DeleteResult>;
   /** Moves a photo to the end of another project's gallery (from no project when `fromId` is null). */
   movePhoto: (photoId: string, fromId: string | null, toId: string) => Promise<Library>;
   setCover: (projectId: string, photoId: string) => Promise<Library>;
@@ -473,6 +475,7 @@ export const CHANNELS = {
   uploadInbox: 'inbox:upload',
   uploadFileFor: 'photo:upload-file',
   deletePhoto: 'photo:delete',
+  deletePhotos: 'photo:delete-several',
   movePhoto: 'photo:move',
   setCover: 'project:cover',
   reorderGallery: 'project:reorder',

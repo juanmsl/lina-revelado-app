@@ -95,8 +95,12 @@ the content of https://linanieto.com, whose repo is `lina-nieto` (github.com/jua
   (box, another field, an open select), Restablecer, a failed save, `shotOriginal` written once (from 02 and from the
   inspector), both forms with unsaved changes at once, 06's values and Descartar. Not tried: saving with a real photo,
   and "Reemplazar archivo" (only its unit test; it spends credits). Ask Juan first.
-- Next to build: **deleting several photos at once** (designed in Figma 2026-12-22, not built yet; see Decisions →
-  Deleting several photos).
+- Deleting several photos built (2026-12-22, `feat/delete-several-photos`; see Decisions → Deleting several photos).
+  Checked over CDP with a throwaway `--user-data-dir`, a fake Sanity (`fetch` replaced) and a fake Cloudinary
+  (`https.request` replaced: the `cloudinary` package is bundled, so patching the module from outside does nothing):
+  the bar with 1, 2 and 3 photos, the × down to one photo, covers of two projects, a project left empty, Esc, a failed
+  transaction, a Cloudinary failure, the rows in 06 and deleting a single photo. The dialog was seen in both themes.
+  Not tried with real photos: ask Juan first.
 - Open questions: what the site shows for a category
   without projects; whether 03 should also add photos at the start of a gallery; the Figma items with no backing
   yet (Strict transformations and API key rows in Verificación, "Las fotos nuevas llegan con marca", the Versiones
@@ -166,7 +170,8 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
     copy.
   - Ask Juan before deleting a real photo while testing.
 - Deleting several photos (Figma "05 · Eliminar varias fotos — confirmación", its "— tema claro" copy and "05 · Eliminar
-  varias fotos — estados"; the selection bar in every 01 window; designed 2026-12-22, not built yet).
+  varias fotos — estados"; the selection bar in every 01 window; designed and built 2026-12-22,
+  `components/DeletePhotosDialog.tsx`).
   - Selection bar (`LibraryPage.tsx`): a new "Eliminar" (coral text button, `LuTrash2`, small) before "Mover a…". The
     bar now shows from **one** checked photo ("1 seleccionada"; today it needs two). A plain click only focuses a photo:
     that does not count as checked and does not show the bar. To make room, the count of versions leaves the summary
@@ -187,7 +192,7 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
       "Conservar la portada", which takes the cover out of the selection.
     - "No se puede deshacer. linanieto.com las deja de mostrar en la próxima publicación.", "Cancelar" (initial focus)
       and "Eliminar N fotos" (Peligro).
-  - Main process (`deletion.ts`): a `deletePhotos(ids, newCovers)`, with `deletePhoto` as the case of one. Do **not**
+  - Main process (`deletion.ts`; the patches are in `project-patches.ts`, pure and tested): a `deletePhotos(ids, newCovers)`, with `deletePhoto` as the case of one. Do **not**
     call `deletePhoto` in a loop: a failure halfway would leave part of the selection deleted in Sanity.
     1. Sanity, one transaction for everything: one patch per project (with `ifRevisionID`) that takes out all the
        photos, then the deletes. `patchWithout` must take a set of IDs: a row whose photos are **all** being deleted
@@ -201,6 +206,11 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
   - Each photo is its own row in 06 · Publicar ("Eliminada", cannot be discarded), as with a single deletion.
   - Tests for the pure part (patches): several photos in one row, a row left empty, a cover replaced, a cover that is
     also being deleted, a photo in two projects, a project left without photos.
+  - Built as: when a project would be left empty the dialog hides "Se borra", as in Figma. Three or more projects read
+    "de N proyectos", and a whole project "todas las de Amazonas". Only the middle of the dialog scrolls, so the buttons
+    stay in sight with several covers. The panel shows the selection as one task (a `delete` progress without `id`).
+  - Polpo's Modal does not close with Escape when `closeOnClickOutside` is false. Both delete dialogs use
+    `components/dialog-keys.ts` (`useEscape`, and `focusCancel` for the initial focus); the other dialogs do not yet.
   - Ask Juan before deleting real photos while testing.
 - Matching Figma (`fix/match-figma`, 2026-12-07): every screen follows the Figma frames. Kept on purpose beyond
   Figma: Publicar and Recargar in the title bar, "Sin proyecto" in the sidebar, and Lugar, Altitud, Provisional,

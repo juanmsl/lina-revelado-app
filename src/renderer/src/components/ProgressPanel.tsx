@@ -52,7 +52,9 @@ export const ProgressPanel = () => {
 
   if (entries.length === 0) return null;
 
-  const task = entries.at(-1)!.task;
+  const last = entries.at(-1)!;
+  // Deleting a selection is one task, without a photo's ID.
+  const title = last.task === 'delete' && !last.id ? 'Eliminando fotos' : TITLES[last.task];
   const done = entries.filter(e => e.stage !== 'running').length;
 
   return (
@@ -69,7 +71,7 @@ export const ProgressPanel = () => {
           <LuCheck className='size-4 text-moss' />
         )}
         <Typography variant='label' noPadding className='flex-1 font-semibold'>
-          {TITLES[task]}
+          {title}
         </Typography>
         {entries.length > 1 && (
           <span className='font-code t-small text-smoke'>

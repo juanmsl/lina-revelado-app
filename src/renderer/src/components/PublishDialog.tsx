@@ -484,8 +484,8 @@ export const PublishDialog = ({ isOpen, onClose, library, onLibrary, onPublish }
               .then(apply)
               .catch((e: Error) => setError(e.message));
 
-            if (result.cloudinaryError) {
-              setError(`Se eliminó de Sanity, pero no de Cloudinary: ${result.cloudinaryError}`);
+            if (result.cloudinaryErrors.length) {
+              setError(`Se eliminó de Sanity, pero no de Cloudinary: ${result.cloudinaryErrors[0].message}`);
             }
           }}
         />

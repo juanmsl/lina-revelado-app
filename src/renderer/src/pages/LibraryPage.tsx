@@ -1,16 +1,17 @@
 import { Button, Typography } from 'polpo/components';
 import { cn } from 'polpo/helpers';
 import { useMemo, useState, type MouseEvent } from 'react';
-import { LuArrowUpDown, LuChevronRight, LuCloudUpload, LuFolderInput } from 'react-icons/lu';
+import { LuArrowUpDown, LuChevronRight, LuCloudUpload, LuFolderInput, LuTrash2 } from 'react-icons/lu';
 
+import { DeletePhotosDialog } from '../components/DeletePhotosDialog';
 import { GalleryOrder } from '../components/GalleryOrder';
 import { GridZoomControl } from '../components/GridZoomControl';
 import { Inspector } from '../components/Inspector';
 import { PhotoCard } from '../components/PhotoCard';
-import { MoveDialog, UploadDialog, versionsOf } from '../components/SelectionDialogs';
+import { MoveDialog, UploadDialog } from '../components/SelectionDialogs';
 import { photosOf, type View } from '../status';
 
-import type { EditTarget, Library, Photo } from '../../../shared/api';
+import type { DeleteResult, EditTarget, Library, Photo } from '../../../shared/api';
 
 type Props = {
   library: Library;
@@ -56,9 +57,9 @@ export const LibraryPage = ({
 }: Props) => {
   const [filter, setFilter] = useState<Filter>('all');
   // The checked photos (in the order they were checked) and the one the inspector shows.
-  const [checkedKeys, setCheckedKeys] = useState<Array<string>>([]);
+  const [checkedState, setCheckedKeys] = useState<Array<string>>([]);
   const [focusKey, setFocusKey] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<'move' | 'upload' | null>(null);
+  const [dialog, setDialog] = useState<'move' | 'upload' | 'delete' | null>(null);
   // The project whose gallery is being reordered (it ends when the view changes).
   const [orderingId, setOrderingId] = useState<string | null>(null);
 
@@ -78,6 +79,8 @@ export const LibraryPage = ({
     : inView;
   const shown = matching.filter(p => passes(p, filter));
   const count = (f: Filter) => matching.filter(p => passes(p, f)).length;
+  // A deleted photo leaves the selection by itself.
+  const checkedKeys = checkedState.filter(key => library.photos.some(p => p.key === key));
   const checked = checkedKeys.map(key => shown.find(p => p.key === key)).filter((p): p is Photo => Boolean(p));
   const selected = shown.find(p => p.key === focusKey) ?? null;
   const toUpload = checked.filter(p => p.status === 'missing' || p.changed);
@@ -96,7 +99,10 @@ export const LibraryPage = ({
       if (focusKey === key) setFocusKey(rest.at(-1) ?? null);
     } else {
       // The photo the inspector was showing joins the selection with the new one.
-      setCheckedKeys([...(focusKey && !checkedKeys.length ? [focusKey] : checkedKeys), key]);
+      setCheckedKeys([
+        ...(selected && selected.key !== key && !checkedKeys.length ? [selected.key] : checkedKeys),
+        key,
+      ]);
       setFocusKey(key);
     }
   };
@@ -108,6 +114,31 @@ export const LibraryPage = ({
       setCheckedKeys(checkedKeys.includes(key) ? checkedKeys : []);
       setFocusKey(key);
     }
+  };
+
+  /** "Eliminar" in the bar: one photo has its own dialog (App's, the same as in the inspector and 02). */
+  const askDelete = () => {
+    if (checked.length === 1) onDelete(checked[0]);
+    else setDialog('delete');
+  };
+
+  /** The × in the dialog: with one photo left, it becomes the single-photo one. */
+  const keep = (photo: Photo) => {
+    const rest = checked.filter(p => p.key !== photo.key);
+
+    toggle(photo.key);
+
+    if (rest.length > 1) return;
+
+    setDialog(null);
+
+    if (rest.length) onDelete(rest[0]);
+  };
+
+  const deleted = (result: DeleteResult) => {
+    setDialog(null);
+    clearSelection();
+    onLibrary(result.library);
   };
 
   const [title, voice] =
@@ -231,31 +262,32 @@ export const LibraryPage = ({
             </Typography>
           </div>
         )}
-        {checked.length > 1 && orderingId !== project?._id && (
-          <div className='sticky bottom-0 mt-auto flex items-center gap-3 rounded-[0.625rem] border border-border bg-raised py-2.5 pr-2.5 pl-4 shadow-[0_12px_32px_rgba(0,0,0,0.5)]'>
-            <span className='t-label font-semibold text-foreground'>{checked.length} seleccionadas</span>
+        {checked.length > 0 && orderingId !== project?._id && (
+          <div className='sticky bottom-0 mt-auto flex items-center gap-2.5 rounded-[0.625rem] border border-border bg-raised py-2.5 pr-2.5 pl-4 shadow-[0_12px_32px_rgba(0,0,0,0.5)]'>
+            <span className='shrink-0 t-label font-semibold text-foreground'>
+              {plural(checked.length, 'seleccionada', 'seleccionadas')}
+            </span>
             <span className='min-w-0 flex-1 truncate font-code t-small text-smoke'>
               {[
                 toUpload.some(p => p.status === 'missing') &&
                   plural(toUpload.filter(p => p.status === 'missing').length, 'nueva', 'nuevas'),
                 toUpload.some(p => p.changed) &&
                   plural(toUpload.filter(p => p.changed).length, 'actualizada', 'actualizadas'),
-                toUpload.length > 0 &&
-                  plural(
-                    toUpload.reduce((sum, p) => sum + versionsOf(p), 0),
-                    'versión',
-                    'versiones',
-                  ),
               ]
                 .filter(Boolean)
-                .join(' · ') || 'todas al día en Cloudinary'}
+                .join(' · ') || (checked.length === 1 ? 'al día en Cloudinary' : 'todas al día en Cloudinary')}
             </span>
+            <Button color='alert' variant='text' size='small' onClick={askDelete}>
+              <LuTrash2 /> Eliminar
+            </Button>
             <Button color='primary' variant='outlined' size='small' onClick={() => setDialog('move')}>
               <LuFolderInput /> Mover a…
             </Button>
-            <Button color='accent' size='small' disabled={!toUpload.length} onClick={() => setDialog('upload')}>
-              <LuCloudUpload /> Subir {toUpload.length} a Cloudinary
-            </Button>
+            {toUpload.length > 0 && (
+              <Button color='accent' size='small' onClick={() => setDialog('upload')}>
+                <LuCloudUpload /> Subir {toUpload.length} a Cloudinary
+              </Button>
+            )}
           </div>
         )}
       </main>
@@ -266,6 +298,15 @@ export const LibraryPage = ({
           viewed={project}
           onClose={() => setDialog(null)}
           onLibrary={onLibrary}
+        />
+      )}
+      {dialog === 'delete' && checked.length > 1 && (
+        <DeletePhotosDialog
+          photos={checked}
+          library={library}
+          onClose={() => setDialog(null)}
+          onKeep={keep}
+          onDeleted={deleted}
         />
       )}
       {dialog === 'upload' && <UploadDialog photos={toUpload} onClose={() => setDialog(null)} onLibrary={onLibrary} />}

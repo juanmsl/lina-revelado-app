@@ -127,16 +127,16 @@ export const App = () => {
     if (next) setLibrary(next);
   };
 
-  const deleted = ({ library: next, cloudinaryError }: DeleteResult) => {
+  const deleted = ({ library: next, cloudinaryErrors: [left] }: DeleteResult) => {
     const photo = toDelete;
 
     setLibrary(next);
     setToDelete(null);
     setDetailKey(null);
     setNotice(
-      cloudinaryError
+      left
         ? {
-            text: `${photo?.file} se eliminó de Sanity, pero no de Cloudinary (${cloudinaryError}). Bórrala desde la consola de Cloudinary.`,
+            text: `${photo?.file} se eliminó de Sanity, pero no de Cloudinary (${left.message}). Bórrala desde la consola de Cloudinary.`,
             error: true,
           }
         : { text: `${photo?.file} eliminada. linanieto.com la deja de mostrar en la próxima publicación.` },

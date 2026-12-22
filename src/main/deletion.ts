@@ -1,121 +1,53 @@
 import { configure, deletePhotoFiles, errorText } from './cloudinary';
 import { loadLibrary } from './library';
+import { PROJECT_REFS, deletionMutations, type Referrer } from './project-patches';
 import { mutate, query } from './sanity';
 
 import type { DeleteResult, Progress } from '../shared/api';
 
-export type Row = { _key: string; refs?: Array<string> | null };
-
-export type Referrer = {
-  _id: string;
-  _type: string;
-  _rev: string;
-  title?: string;
-  cover?: string | null;
-  blueToColor?: string | null;
-  gallery?: Array<Row> | null;
-  preview?: Array<Row> | null;
-};
-
-/** The fields of a project that can point to a photo. */
-export const PROJECT_REFS = `_id, _type, _rev, title,
-  "cover": cover._ref,
-  "blueToColor": blueToColor._ref,
-  "gallery": gallery[]{ _key, "refs": photos[]._ref },
-  "preview": preview[]{ _key, "refs": photos[]._ref }`;
-
-const REFERRERS = `*[references($id)]{ ${PROJECT_REFS} }`;
-
-/** Every photo a project shows (cover, gallery, preview, blue to color). */
-export const photosOf = (p: Referrer) =>
-  new Set(
-    [p.cover, p.blueToColor, ...[...(p.gallery ?? []), ...(p.preview ?? [])].flatMap(r => r.refs ?? [])].filter(
-      (id): id is string => Boolean(id),
-    ),
-  );
+// With an array, references() matches the documents that point to any of the photos.
+const REFERRERS = `*[references($ids)]{ ${PROJECT_REFS} }`;
 
 /**
- * The patch that takes a photo out of a project: out of its gallery and
- * preview rows (a row left empty goes away), out of the blue-to-color block,
- * and, when it is the cover, the new cover in its place.
- */
-export const patchWithout = (project: Referrer, photoId: string, newCover: string | undefined) => {
-  const unset: Array<string> = [];
-
-  for (const field of ['gallery', 'preview'] as const) {
-    for (const row of project[field] ?? []) {
-      const refs = row.refs ?? [];
-
-      if (!refs.includes(photoId)) continue;
-
-      unset.push(
-        refs.every(ref => ref === photoId)
-          ? `${field}[_key=="${row._key}"]`
-          : `${field}[_key=="${row._key}"].photos[_ref=="${photoId}"]`,
-      );
-    }
-  }
-
-  if (project.blueToColor === photoId) unset.push('blueToColor');
-
-  let set: Record<string, unknown> | undefined;
-
-  if (project.cover === photoId) {
-    if (!newCover || newCover === photoId || !photosOf(project).has(newCover)) {
-      throw new Error(`Elige una nueva portada para ${project.title ?? project._id} entre sus otras fotos.`);
-    }
-
-    set = { cover: { _type: 'reference', _ref: newCover } };
-  }
-
-  return {
-    patch: {
-      id: project._id,
-      // If someone changed the project meanwhile, nothing is saved and the user tries again.
-      ifRevisionID: project._rev,
-      ...(set ? { set } : {}),
-      ...(unset.length ? { unset } : {}),
-    },
-  };
-};
-
-/**
- * Deletes a photo, in this order:
+ * Deletes one or several photos, in this order:
  *
- * 1. Sanity, in one transaction: the photo leaves every project that uses it
- *    (and a project whose cover it is gets `newCovers[projectId]`), and its
- *    document photo-<key> is deleted. Sanity applies all of it or nothing, so
- *    a failure never leaves a project pointing to a photo that is gone.
- * 2. Cloudinary: the original and its versions (purged from the CDN). If this
- *    fails the photo is already out of the site; the error says what is left.
+ * 1. Sanity, in one transaction for all of them: the photos leave every project
+ *    that uses them (and a project whose cover is one of them gets
+ *    `newCovers[projectId]`), and their documents photo-<key> are deleted.
+ *    Sanity applies all of it or nothing, so a failure never leaves part of the
+ *    selection deleted or a project pointing to a photo that is gone.
+ * 2. Cloudinary, photo by photo: the original and its versions (purged from the
+ *    CDN). A failure does not stop the rest: the photos are already out of the
+ *    site, and the result lists the files left behind.
  */
-export const deletePhoto = async (
-  photoId: string,
+export const deletePhotos = async (
+  photoIds: Array<string>,
   newCovers: Record<string, string>,
   send: (p: Progress) => void,
 ): Promise<DeleteResult> => {
-  const progress = (stage: Progress['stage'], message: string) => send({ task: 'delete', id: photoId, stage, message });
-  const photo = await query<{ file: string } | null>('*[_id == $id][0]{ file }', { id: photoId });
+  const ids = [...new Set(photoIds)];
 
-  if (!photo) throw new Error('La foto ya no existe en Sanity.');
+  if (!ids.length) throw new Error('No hay fotos para eliminar.');
 
-  progress('running', `Quitando ${photo.file} de sus proyectos`);
+  const one = ids.length === 1;
+  // Without an ID the panel shows the whole selection as a single task.
+  const progress = (stage: Progress['stage'], message: string) =>
+    send({ task: 'delete', ...(one && { id: ids[0] }), stage, message });
+  const found = await query<Array<{ _id: string; file: string }>>('*[_id in $ids]{ _id, file }', { ids });
+  const files = ids.map(id => found.find(p => p._id === id)?.file).filter((file): file is string => Boolean(file));
 
-  const referrers = await query<Array<Referrer>>(REFERRERS, { id: photoId });
-  const others = referrers.filter(r => r._type !== 'project');
-
-  if (others.length) {
-    const message = `Otros documentos usan esta foto (${others.map(o => o._id).join(', ')}): no se eliminó.`;
-
-    progress('error', message);
-    throw new Error(message);
+  if (files.length < ids.length) {
+    throw new Error(
+      one
+        ? 'La foto ya no existe en Sanity.'
+        : `${ids.length - files.length} de las ${ids.length} fotos ya no existen en Sanity: recarga y vuelve a seleccionarlas.`,
+    );
   }
 
+  progress('running', `Quitando ${one ? files[0] : `${ids.length} fotos`} de sus proyectos`);
+
   try {
-    await mutate([
-      ...referrers.map(project => patchWithout(project, photoId, newCovers[project._id])),
-      { delete: { id: photoId } },
-    ]);
+    await mutate(deletionMutations(ids, await query<Array<Referrer>>(REFERRERS, { ids }), newCovers));
   } catch (error) {
     const message = (error as Error).message;
 
@@ -123,21 +55,38 @@ export const deletePhoto = async (
     throw new Error(message);
   }
 
-  let cloudinaryError: string | null = null;
+  const cloudinaryErrors: DeleteResult['cloudinaryErrors'] = [];
 
-  try {
-    if (await configure()) {
-      progress('running', `Borrando ${photo.file} de Cloudinary`);
-      await deletePhotoFiles(photo.file);
-    } else {
-      cloudinaryError = 'Cloudinary no está configurado: el original y sus versiones siguen allí.';
+  for (const [i, file] of files.entries()) {
+    progress('running', one ? `Borrando ${file} de Cloudinary` : `Borrando ${i + 1} de ${files.length} de Cloudinary`);
+
+    try {
+      if (!(await configure())) {
+        throw new Error('Cloudinary no está configurado: el original y sus versiones siguen allí.');
+      }
+
+      await deletePhotoFiles(file);
+    } catch (error) {
+      cloudinaryErrors.push({ file, message: errorText(error) });
     }
-  } catch (error) {
-    cloudinaryError = errorText(error);
   }
 
-  if (cloudinaryError) progress('error', `Eliminada de Sanity, pero no de Cloudinary: ${cloudinaryError}`);
-  else progress('done', `${photo.file} eliminada`);
+  const left = cloudinaryErrors.length;
 
-  return { library: await loadLibrary(), cloudinaryError };
+  if (one) {
+    if (left) progress('error', `Eliminada de Sanity, pero no de Cloudinary: ${cloudinaryErrors[0].message}`);
+    else progress('done', `${files[0]} eliminada`);
+  } else if (left) {
+    const list = cloudinaryErrors.map(e => `${e.file} (${e.message})`).join(', ');
+
+    progress(
+      'error',
+      `${files.length} fotos eliminadas de Sanity; ${left} ${left === 1 ? 'sigue' : 'siguen'} en Cloudinary: ${list}`,
+    );
+  } else progress('done', `${files.length} fotos eliminadas`);
+
+  return { library: await loadLibrary(), cloudinaryErrors };
 };
+
+export const deletePhoto = (photoId: string, newCovers: Record<string, string>, send: (p: Progress) => void) =>
+  deletePhotos([photoId], newCovers, send);
