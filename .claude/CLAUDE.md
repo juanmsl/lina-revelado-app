@@ -95,6 +95,8 @@ the content of https://linanieto.com, whose repo is `lina-nieto` (github.com/jua
   (box, another field, an open select), Restablecer, a failed save, `shotOriginal` written once (from 02 and from the
   inspector), both forms with unsaved changes at once, 06's values and Descartar. Not tried: saving with a real photo,
   and "Reemplazar archivo" (only its unit test; it spends credits). Ask Juan first.
+- Next to build: **deleting several photos at once** (designed in Figma 2026-12-22, not built yet; see Decisions →
+  Deleting several photos).
 - Open questions: what the site shows for a category
   without projects; whether 03 should also add photos at the start of a gallery; the Figma items with no backing
   yet (Strict transformations and API key rows in Verificación, "Las fotos nuevas llegan con marca", the Versiones
@@ -163,13 +165,50 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
   - Photos in "03 · Sin organizar" are not deleted with this flow: "Quitar de la lista" already removes the local
     copy.
   - Ask Juan before deleting a real photo while testing.
+- Deleting several photos (Figma "05 · Eliminar varias fotos — confirmación", its "— tema claro" copy and "05 · Eliminar
+  varias fotos — estados"; the selection bar in every 01 window; designed 2026-12-22, not built yet).
+  - Selection bar (`LibraryPage.tsx`): a new "Eliminar" (coral text button, `LuTrash2`, small) before "Mover a…". The
+    bar now shows from **one** checked photo ("1 seleccionada"; today it needs two). A plain click only focuses a photo:
+    that does not count as checked and does not show the bar. To make room, the count of versions leaves the summary
+    ("2 nuevas · 1 actualizada"; the upload dialog already says it), and "Subir N a Cloudinary" is hidden, not
+    disabled, when there is nothing to upload ("al día en Cloudinary" / "todas al día en Cloudinary").
+  - With one checked photo, "Eliminar" opens today's `DeletePhotoDialog`. With two or more, the new dialog:
+    - "¿Eliminar N fotos?" and, in serif gold, where they come from ("de Amazonas", "de Amazonas e Interiores", "de 4
+      proyectos"; nothing when they are in no project).
+    - The list of photos (thumbnail, title, file, gold pill "Portada" when it is a cover), about 4 rows and then it
+      scrolls ("y 5 más…" in Figma only stands for that scroll). The × takes a photo out of the selection without
+      deleting it; when one is left, the dialog becomes the single-photo one.
+    - "Se borra": originals and versions in Cloudinary (saying how many photos have no file), the photos in Sanity,
+      and their places in each project.
+    - One gold box per project that loses its cover, with a select of its photos that are **not** being deleted.
+      "Eliminar N fotos" stays disabled until every such project has a new cover.
+    - A project that would be left without photos blocks the deletion (the site's build fails without a cover):
+      "Amazonas se quedaría sin fotos, y un proyecto necesita al menos su portada. Conserva una para continuar." with
+      "Conservar la portada", which takes the cover out of the selection.
+    - "No se puede deshacer. linanieto.com las deja de mostrar en la próxima publicación.", "Cancelar" (initial focus)
+      and "Eliminar N fotos" (Peligro).
+  - Main process (`deletion.ts`): a `deletePhotos(ids, newCovers)`, with `deletePhoto` as the case of one. Do **not**
+    call `deletePhoto` in a loop: a failure halfway would leave part of the selection deleted in Sanity.
+    1. Sanity, one transaction for everything: one patch per project (with `ifRevisionID`) that takes out all the
+       photos, then the deletes. `patchWithout` must take a set of IDs: a row whose photos are **all** being deleted
+       goes away whole, which a photo-by-photo check misses, and a new cover cannot be one of the deleted photos. If
+       another document uses any of the photos, nothing is deleted and the error names them.
+    2. Cloudinary, photo by photo, after Sanity: a failure does not stop the rest. The result lists the files left
+       behind (`cloudinaryErrors: [{ file, message }]`).
+  - Progress in the existing panel ("Borrando 2 de 3 de Cloudinary"), ending in "3 fotos eliminadas", or "3 fotos
+    eliminadas de Sanity; 1 sigue en Cloudinary: …". Then the selection is cleared, and the inspector closes if it was
+    showing one of them. If Sanity fails, the dialog stays open with the error and the selection is kept.
+  - Each photo is its own row in 06 · Publicar ("Eliminada", cannot be discarded), as with a single deletion.
+  - Tests for the pure part (patches): several photos in one row, a row left empty, a cover replaced, a cover that is
+    also being deleted, a photo in two projects, a project left without photos.
+  - Ask Juan before deleting real photos while testing.
 - Matching Figma (`fix/match-figma`, 2026-12-07): every screen follows the Figma frames. Kept on purpose beyond
   Figma: Publicar and Recargar in the title bar, "Sin proyecto" in the sidebar, and Lugar, Altitud, Provisional,
   Datos de toma and "Guardar en Sanity" in the photo inspector.
 - "Cambió": a photo whose watermark choice changed after its versions were made. Kept on this computer only
   (settings.json `changed`, photo IDs), set when the inspector's Con/Sin marca changes, cleared when the photo is
   regenerated or gets a new file. Not shared with the site.
-- Multi-select in 01: checkbox or ⌘/⇧-click. The bar's "Subir N a Cloudinary" asks for the file of each photo
+- Multi-select in 01: checkbox or ⌘/⇧-click (deleting the selection: see Deleting several photos). The bar's "Subir N a Cloudinary" asks for the file of each photo
   without one and regenerates the "Cambió" ones, after a confirmation (it spends credits).
 - New projects and categories are created from the app (project-<slug>, category-<key>, at the end of the order).
   The site's build fails on a project without cover, so a project is only created with a photo: from the library it
