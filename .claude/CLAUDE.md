@@ -3,13 +3,14 @@
 Desktop app (Electron, macOS) to manage the photos of Lina Nieto's portfolio. Juan designs and develops it. It edits
 the content of https://linanieto.com, whose repo is `lina-nieto` (github.com/juanmsl/lina-photography-portfolio).
 
-- Figma: file `vgZil4fQiwJg4EKcjhsOje`, page "Pantallas" (01 Organizar, 02 Detalle de la foto, 03 Sin
+- Figma: file `vgZil4fQiwJg4EKcjhsOje`, page "Revelado" (called "Pantallas" until December 2026; 01 Organizar, 02 Detalle de la foto, 03 Sin
   organizar, 04 Configuración, 05 Eliminar foto — confirmación, the frame "Diálogo · si la foto es portada", "01 ·
   Organizar — aviso de actualización", "03 · Nombre del archivo — estados", "06 · Publicar — revisar cambios" and
   "06 · Publicar — sin cambios"; the "— tema claro" copies of 01, 02, 04, 05, 06 and the update banner) and "Recursos" (components and the color variables "Revelado · color", with
   the modes "Cuarto oscuro" and "Cuarto claro"). Since 2026-12-16 also the page "Cotizador" (the quotes app), the
-  Recursos section "Cotizador · componentes" and the component "Zoom de cuadrícula"; every window in "Pantallas" has
-  the app rail and no gear in the title bar.
+  Recursos section "Cotizador · componentes" and the component "Zoom de cuadrícula"; every window in "Revelado" has
+  the app rail and no gear in the title bar. Since 2026-12-22 also "02 · Detalle de la foto — editar datos de toma"
+  (and its "— tema claro" copy), "02 · Datos de toma — estados" and the component "Datos de toma" in Recursos.
 - `docs/cotizador.md`: the spec of the Cotizador (quotes), designed 2026-12-16 and built in stages.
 - Read `README.md` first: commands, structure, settings, what exists and what is next.
 - `.claude/skills/polpo`: how to use the Polpo UI library (copied from lina-nieto). Use it for all UI, never another kit.
@@ -88,6 +89,8 @@ the content of https://linanieto.com, whose repo is `lina-nieto` (github.com/jua
   (no email sent), 09 after an email (state written by hand in quotes.json), its reminder switch, 10 (Reenviar,
   reminder menu, deleting a payment) and a reminder firing at start. Not tried, on purpose (Juan tests them): a
   real email and opening WhatsApp; also not tried: clicking the notification. All 5 stages are merged.
+- Next to build: **editing "Datos de toma"** (designed in Figma 2026-12-22, not built yet; see Decisions → Editing the
+  shot data).
 - Open questions: what the site shows for a category
   without projects; whether 03 should also add photos at the start of a gallery; the Figma items with no backing
   yet (Strict transformations and API key rows in Verificación, "Las fotos nuevas llegan con marca", the Versiones
@@ -286,6 +289,48 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
     la foto (only photos in Cloudinary, as now).
   - The page scrolls (the Figma frame is 1217 px tall). Check it in both themes, and check that saving in 02 updates
     the library and the inspector without reloading.
+- Editing the shot data (Figma component "Datos de toma" in Recursos, "02 · Datos de toma — estados" and "02 · Detalle
+  de la foto — editar datos de toma"; designed 2026-12-22, not built yet). The "Datos de toma" box of 02 can be
+  edited, but it is **locked by default** and locks again when another photo opens. The inspector (01) keeps showing
+  the data read-only, and 03 does not change.
+  - States (component variants):
+    - Bloqueado: a muted lock before the "Datos de toma" eyebrow, the rows as today, and "Editar" (outlined, small,
+      `LuLockOpen`) on the right of the header.
+    - Editando: gold open lock, no "Editar". Fields: ISO, Exposición (s), Apertura (f/), Distancia focal (mm);
+      Latitud (°), Minutos, Hemisferio (N/S); Longitud (°), Minutos, Hemisferio (E/O); Altitud (m). Under each field
+      that differs from the original, "Original: 400" (mono, muted). The note "Solo cambia lo que muestra
+      linanieto.com. El archivo original no se modifica." Footer: "Restablecer" (outlined, `LuUndo2`) on the left,
+      "Cancelar" (text) and "Actualizar" (primary solid) on the right.
+    - Error: coral border and message under the field ("Usa 1/250 o 2,5"); "Actualizar" disabled.
+    - Editado: locked, gold pill "Editado", and each changed row as original struck through → current value.
+    - Sin datos: "Esta foto no trae datos de cámara. Con «Editar» puedes escribirlos."
+  - Buttons: "Actualizar" saves to Sanity (changed fields only, `useChangedFields`) and locks; it is disabled while
+    nothing changed. "Restablecer" only fills the fields with the original values, still unsaved, so "Cancelar"
+    undoes it; it is disabled when the fields already match the original. "Cancelar" and Esc lock without saving.
+  - **The original has to be stored: today it is not.** The EXIF is read once, on import (`readShotData` in `exif.ts`);
+    the web copy uploaded to Cloudinary carries none, and the values live only in the photo's `camera`, `latitude`,
+    `longitude` and `altitude`. Add to the Sanity photo `shotOriginal: { camera?, latitude?, longitude?, altitude? }`:
+    - New photos: written on upload in `inbox.ts`, together with the current values (`{}` when the file has no EXIF).
+    - Photos already in Sanity have no `shotOriginal`: the main process fills it from the document's current values in
+      the same mutation as the first edit of any of those four fields, whichever form it comes from (the inspector
+      edits the altitude too). For them "original" means what Sanity had before that first edit.
+    - Never overwrite it when editing. "Editado" is computed by comparing the current values with it, not stored.
+    - The site ignores the field (its query in `lina-nieto/scripts/sanity/content.mjs` lists the fields it reads), so
+      lina-nieto needs no code change. Add it to `library.ts`'s query and to the `Photo` type.
+  - Formats must stay the site's: `exposure` is text without unit ("1/250", "2.5"), `aperture` a number, `focalLength`
+    and `iso` whole numbers, coordinates `{ degrees, minutes, hemisphere }`, `altitude` text with the unit ("80m", also
+    negative). Accept a decimal comma. An empty field removes that value (unset, not an empty string); latitude and
+    longitude go together, both or neither. Ranges: latitude 0–90°, longitude 0–180°, minutes 0–59.
+  - The altitude is edited here in 02, so it leaves the "Datos para el sitio" form there (Lugar takes the full width);
+    the inspector's form keeps it. `PhotoForm` is shared: hide it only in the `card` layout.
+  - It is its own form, apart from "Datos de la foto": saving one must not send or reset the other's unsaved changes.
+    Leaving 02 with unsaved shot data behaves like leaving it with unsaved photo data does today.
+  - Publish review (06): the change counts as "Editada". In `changes.ts` ignore `shotOriginal` when comparing, and show
+    the real values ("ISO 400 → ISO 200", "4° 14′ S · 69° 58′ O") instead of "con datos" and "con posición".
+    "Descartar" already restores the whole document.
+  - To decide with Juan when building it: whether "Reemplazar archivo" should read the new file's EXIF. Today it does
+    not touch the shot data; keep it that way unless he says otherwise.
+  - Ask Juan before saving with a real photo. Check every state in both themes.
 - Theme (designed and built 2026-12-08). Figma: the variable mode "Cuarto claro", the component
   "Cambiar tema" (Recursos) in every title bar, and the light copies of 01, 04 and 05.
   - Control: an icon button in the title bar, just before Configuración (34 px, 6 px radius, border, like the
