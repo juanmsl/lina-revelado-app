@@ -23,7 +23,7 @@ pnpm dev       # the app with hot reload
 pnpm build     # type check + build to out/
 pnpm start     # run the built app
 pnpm lint      # ESLint (polpo-eslint-config)
-pnpm test      # unit tests of the quote math, the shot data and helpers (node --test, src/**/*.test.ts)
+pnpm test      # unit tests of the quote math, the shot data, the project patches and helpers (node --test, src/**/*.test.ts)
 pnpm seed:quotes  # dev only: writes 12 example quotes to the local quotes.json (--force replaces, --empty deletes)
 pnpm dist      # build + package for macOS: dist/Revelado-<version>-<arch>.dmg and .zip
 ```
@@ -89,7 +89,8 @@ src/
     library.ts    categories, projects and photos + Cloudinary status and thumbnails; edits
     create.ts     new projects (always with a cover) and categories
     arrange.ts    moving photos between projects, covers and gallery order
-    deletion.ts   deleting a photo from Sanity and Cloudinary
+    deletion.ts   deleting one or several photos from Sanity (one transaction) and Cloudinary
+    project-patches.ts the Sanity patches that take photos out of their projects (pure, tested)
     inbox.ts      imported photos: web copies, upload, creation in Sanity, place in a project
     exif.ts       shot data read from the original file on import and when it is replaced
     publish.ts    versions of a photo, regeneration, publishing (signed URLs + Deploy Hook)
@@ -159,7 +160,8 @@ The screens follow the Figma file:
   "Ver detalle".
   - **Selección múltiple:** the checkbox of each card, or ⌘/⇧-click. A bar at the bottom moves the selected photos
     to another project ("Mover a…") or uploads them ("Subir N a Cloudinary": asks for the file of each photo without
-    one and regenerates the "Cambió" ones, after a confirmation, because it spends credits).
+    one and regenerates the "Cambió" ones, after a confirmation, because it spends credits), or deletes them
+    ("Eliminar", see 05). It shows from one checked photo; a plain click only opens a photo in the inspector.
   - **Nuevo proyecto / categoría:** "+ Nuevo proyecto" and the "+" next to Categorías create them in Sanity, at the
     end of the order. A project is always created with a cover photo: the site's build fails without one.
   - **Uso del plan:** Cloudinary credits this cycle and the versions stored, at the bottom of the sidebar.
@@ -199,6 +201,11 @@ The screens follow the Figma file:
   and saved with the photo in Sanity (`camera`, `latitude`, `longitude`, `altitude`, in the site's shapes). Progress shows in a panel at the bottom.
   "Al guardar" can upload without watermark (`lina_page` only); "Solo asignar" remembers the project on this
   computer without writing to Sanity until the photo uploads.
+- **05 · Eliminar varias fotos:** "Eliminar" in the selection bar, with two or more photos (with one it is the dialog
+  below). It lists them (the × takes one out of the selection without deleting it) and what goes away, asks for a new
+  cover for each project that loses its own, and refuses to leave a project without photos ("Conservar la portada").
+  Sanity deletes the whole selection in one transaction, or nothing; then the files go from Cloudinary one by one, and
+  a failure there does not stop the rest: the progress panel lists the ones left behind.
 - **05 · Eliminar foto:** "Eliminar foto" at the end of the inspector (01) and in the header of 02 opens a
   confirmation that lists what is deleted (the files in Cloudinary, the Sanity document and its place in each
   project). If the photo is a project's cover, a new cover must be chosen first. In one Sanity transaction the
@@ -278,6 +285,7 @@ The screens follow the Figma file:
   "Exportar", the LN monogram in the PDF, quotes on more than one Mac. Spec, calculation, statuses and stages in
   [`docs/cotizador.md`](docs/cotizador.md).
 - Show the Vercel deployment's progress after publishing (see `.claude/CLAUDE.md` → Status for the options).
+- Try deleting several real photos.
 - Try "Datos de toma" with a real photo: editing it, "Restablecer" and replacing its file.
 - Try 06 · Publicar with real data: discarding, undoing, discarding a watermark change (regenerates) and
   publishing from the dialog.

@@ -20,7 +20,7 @@ import { movePhoto, reorderGallery, setCover } from './arrange';
 import { discardChange, getChanges, undoDiscard } from './changes';
 import { applyWatermark, checkCloudinary, planUsage } from './cloudinary';
 import { createCategory, createProject } from './create';
-import { deletePhoto } from './deletion';
+import { deletePhoto, deletePhotos } from './deletion';
 import {
   importPaths,
   importPhotos,
@@ -144,6 +144,13 @@ const registerIpc = () => {
   );
   handle(CHANNELS.deletePhoto, (photoId: string, newCovers: Record<string, string>) =>
     deletePhoto(photoId, newCovers && typeof newCovers === 'object' ? newCovers : {}, send),
+  );
+  handle(CHANNELS.deletePhotos, (photoIds: Array<string>, newCovers: Record<string, string>) =>
+    deletePhotos(
+      Array.isArray(photoIds) ? photoIds.filter(id => typeof id === 'string') : [],
+      newCovers && typeof newCovers === 'object' ? newCovers : {},
+      send,
+    ),
   );
 
   handle(CHANNELS.movePhoto, (photoId: string, fromId: string | null, toId: string) =>
