@@ -4,6 +4,8 @@ import { basename, extname, join } from 'node:path';
 
 import { app, dialog, nativeImage, type BrowserWindow } from 'electron';
 
+import { takeShot } from '../shared/shot';
+
 import { appendToGallery } from './arrange';
 import { uploadPhoto } from './cloudinary';
 import { insertProject } from './create';
@@ -254,6 +256,7 @@ export const uploadInbox = async (
             description: item.description.trim(),
             ...(item.region.trim() ? { region: item.region.trim() } : {}),
             ...item.shot,
+            shotOriginal: item.shot ?? {},
             watermark: item.watermark,
             provisional: false,
           },
@@ -279,9 +282,15 @@ export const uploadInbox = async (
 /**
  * Picks a file for a photo that already exists in Sanity and uploads it under
  * the photo's own name (first upload, or a replacement that purges the cached
- * versions). Updates its size in Sanity.
+ * versions). Updates its size in Sanity. A replacement (`replace`) also takes the new file's shot data, as current and
+ * original values; when the file brings none (an export without EXIF), the photo keeps what it had.
  */
-export const uploadFileFor = async (win: BrowserWindow, photoId: string, send: (p: Progress) => void) => {
+export const uploadFileFor = async (
+  win: BrowserWindow,
+  photoId: string,
+  replace: boolean,
+  send: (p: Progress) => void,
+) => {
   const photo = await query<{ file: string; watermark: boolean | null } | null>('*[_id == $id][0]{ file, watermark }', {
     id: photoId,
   });
@@ -302,6 +311,7 @@ export const uploadFileFor = async (win: BrowserWindow, photoId: string, send: (
   if (!copy) throw new Error('No se pudo leer el archivo. Exporta la foto como JPG o PNG.');
 
   const progress = (stage: Progress['stage'], message: string) => send({ task: 'upload', id: photoId, stage, message });
+  const shot = replace ? await readShotData(filePaths[0]) : {};
   const temp = join(dir(), `replace-${randomUUID()}.jpg`);
 
   try {
@@ -311,7 +321,17 @@ export const uploadFileFor = async (win: BrowserWindow, photoId: string, send: (
 
     const { width, height } = await uploadPhoto(temp, photo.file, photo.watermark ?? true);
 
-    await mutate([{ patch: { id: photoId, set: { width, height } } }]);
+    const taken = takeShot(shot);
+
+    await mutate([
+      {
+        patch: {
+          id: photoId,
+          set: { width, height, ...taken.set },
+          ...(taken.unset.length && { unset: taken.unset }),
+        },
+      },
+    ]);
     await markChanged([photoId], false);
     progress('done', `${photo.file} subida`);
   } catch (error) {

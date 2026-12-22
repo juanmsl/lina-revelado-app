@@ -5,7 +5,7 @@ import { LuChevronRight, LuFileUp, LuRefreshCw, LuTrash2 } from 'react-icons/lu'
 import { api } from '../api';
 import { PhotoForm } from '../components/PhotoForm';
 import { PhotoPlace } from '../components/PhotoPlace';
-import { ShotFacts } from '../components/ShotFacts';
+import { ShotDataCard } from '../components/ShotDataCard';
 import { StatusBadge } from '../components/StatusBadge';
 import { WATERMARK_NOTE, WatermarkChoice } from '../components/WatermarkChoice';
 import { defaultPreview, VersionPreview } from '../components/versions/VersionPreview';
@@ -48,6 +48,8 @@ export const PhotoDetailPage = ({ photo, library, viewed, onBack, onSave, setLib
   const [preview, setPreview] = useState(() => defaultPreview(photo.watermark));
   const [cardError, setCardError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'regenerate' | 'generate' | 'replace' | null>(null);
+  /** Files replaced here: a new one may bring other shot data, so its box starts again, locked. */
+  const [replaced, setReplaced] = useState(0);
   const [watermark, setWatermark] = useState<WatermarkSettings | null>(null);
 
   const load = useCallback(async () => {
@@ -93,10 +95,11 @@ export const PhotoDetailPage = ({ photo, library, viewed, onBack, onSave, setLib
 
     try {
       if (kind === 'replace') {
-        const next = await api.uploadFileFor(photo._id);
+        const next = await api.uploadFileFor(photo._id, true);
 
         if (next) {
           setLibrary(next);
+          setReplaced(n => n + 1);
           await load();
         }
       } else setData(await api.regenerate(photo._id));
@@ -181,17 +184,7 @@ export const PhotoDetailPage = ({ photo, library, viewed, onBack, onSave, setLib
       )}
       <div className='flex items-start gap-7'>
         <VersionPreview data={data} preview={preview} alt={photo.description} watermark={watermark}>
-          <div className='rounded-lg border border-border bg-background-paper p-3.5'>
-            <ShotFacts
-              shot={{
-                camera: photo.camera,
-                latitude: photo.latitude,
-                longitude: photo.longitude,
-                altitude: photo.altitude,
-              }}
-              empty='Sin datos de cámara en Sanity.'
-            />
-          </div>
+          <ShotDataCard key={`${photo._id}-${replaced}`} photo={photo} onSave={onSave} disabled={busy === 'replace'} />
         </VersionPreview>
         <div className='flex min-w-0 flex-1 flex-col gap-5'>
           <section

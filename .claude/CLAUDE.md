@@ -89,8 +89,12 @@ the content of https://linanieto.com, whose repo is `lina-nieto` (github.com/jua
   (no email sent), 09 after an email (state written by hand in quotes.json), its reminder switch, 10 (Reenviar,
   reminder menu, deleting a payment) and a reminder firing at start. Not tried, on purpose (Juan tests them): a
   real email and opening WhatsApp; also not tried: clicking the notification. All 5 stages are merged.
-- Next to build: **editing "Datos de toma"** (designed in Figma 2026-12-22, not built yet; see Decisions → Editing the
-  shot data).
+- Editing "Datos de toma" built (2026-12-22, `feat/edit-shot-data`; see Decisions → Editing the shot data). Checked over
+  CDP with a throwaway `--user-data-dir` and a fake Sanity in memory (the main process's `fetch` replaced through
+  `--inspect`), so nothing real was read or written: every state (dark; Error and Editado also in light), Esc
+  (box, another field, an open select), Restablecer, a failed save, `shotOriginal` written once (from 02 and from the
+  inspector), both forms with unsaved changes at once, 06's values and Descartar. Not tried: saving with a real photo,
+  and "Reemplazar archivo" (only its unit test; it spends credits). Ask Juan first.
 - Open questions: what the site shows for a category
   without projects; whether 03 should also add photos at the start of a gallery; the Figma items with no backing
   yet (Strict transformations and API key rows in Verificación, "Las fotos nuevas llegan con marca", the Versiones
@@ -271,7 +275,7 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
     right) above the existing "Versiones" card. Two columns inside the card:
     - Ubicación (Categoría, Proyecto, "Usar como portada de …": reuse `PhotoPlace`) and Marca de agua (the Con/Sin
       marca `Segmented` and its "Cambió" note).
-    - Datos para el sitio: Título, Descripción (alt), Lugar + Altitud, "Foto provisional" (the same fields and
+    - Datos para el sitio: Título, Descripción (alt), Lugar (the altitude moved to "Datos de toma"), "Foto provisional" (the same fields and
       rules as the inspector's `EditForm`).
     - Footer: gold dot with "N cambios sin guardar" (only when dirty), "Descartar" (text) and "Guardar en Sanity"
       (primary solid, check icon), disabled while nothing changed. Same save path as the inspector (changed fields
@@ -290,7 +294,8 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
   - The page scrolls (the Figma frame is 1217 px tall). Check it in both themes, and check that saving in 02 updates
     the library and the inspector without reloading.
 - Editing the shot data (Figma component "Datos de toma" in Recursos, "02 · Datos de toma — estados" and "02 · Detalle
-  de la foto — editar datos de toma"; designed 2026-12-22, not built yet). The "Datos de toma" box of 02 can be
+  de la foto — editar datos de toma"; designed and built 2026-12-22, `src/shared/shot.ts` and
+  `components/ShotDataCard.tsx`). The "Datos de toma" box of 02 can be
   edited, but it is **locked by default** and locks again when another photo opens. The inspector (01) keeps showing
   the data read-only, and 03 does not change.
   - States (component variants):
@@ -304,7 +309,7 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
     - Error: coral border and message under the field ("Usa 1/250 o 2,5"); "Actualizar" disabled.
     - Editado: locked, gold pill "Editado", and each changed row as original struck through → current value.
     - Sin datos: "Esta foto no trae datos de cámara. Con «Editar» puedes escribirlos."
-  - Buttons: "Actualizar" saves to Sanity (changed fields only, `useChangedFields`) and locks; it is disabled while
+  - Buttons: "Actualizar" saves to Sanity (changed fields only) and locks; it is disabled while
     nothing changed. "Restablecer" only fills the fields with the original values, still unsaved, so "Cancelar"
     undoes it; it is disabled when the fields already match the original. "Cancelar" and Esc lock without saving.
   - **The original has to be stored: today it is not.** The EXIF is read once, on import (`readShotData` in `exif.ts`);
@@ -328,8 +333,16 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
   - Publish review (06): the change counts as "Editada". In `changes.ts` ignore `shotOriginal` when comparing, and show
     the real values ("ISO 400 → ISO 200", "4° 14′ S · 69° 58′ O") instead of "con datos" and "con posición".
     "Descartar" already restores the whole document.
-  - To decide with Juan when building it: whether "Reemplazar archivo" should read the new file's EXIF. Today it does
-    not touch the shot data; keep it that way unless he says otherwise.
+  - "Reemplazar archivo" reads the new file's EXIF (Juan, 2026-12-22): its values become both the current ones and
+    `shotOriginal`, what it does not bring is removed, and manual edits are lost (`takeShot`). A file with no shot data
+    at all (an export without EXIF) leaves the photo's as they were. "Subir archivo" (the first upload of a photo
+    already in Sanity) does not touch them.
+  - Built as: the form keeps texts in plain state, not react-hook-form, because "changed" must compare values and not
+    how they are written ("5.6" = "5,6", "80m" = "80"): `differentFields`, `shotErrors` and `shotPatch` in `shot.ts`
+    (tested), not `useChangedFields`. Errors show when leaving a field; the position's six fields, when leaving both
+    rows. Decimals take one or two digits (altitude one), so "1.600" is refused instead of read as 1.6. An old free-text
+    altitude does not block saving the rest. `null` in a patch removes the field, and `patch()` writes `shotOriginal`
+    with `setIfMissing`. 06 compares objects ignoring the order of their keys.
   - Ask Juan before saving with a real photo. Check every state in both themes.
 - Theme (designed and built 2026-12-08). Figma: the variable mode "Cuarto claro", the component
   "Cambiar tema" (Recursos) in every title bar, and the light copies of 01, 04 and 05.

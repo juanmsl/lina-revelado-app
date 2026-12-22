@@ -117,17 +117,29 @@ export const mutate = async (
   return result;
 };
 
-/** Sets the given fields; empty strings and undefined remove the field instead. */
-export const patch = (id: string, fields: Record<string, unknown>) => {
+/**
+ * Sets the given fields; empty strings, null and undefined remove the field instead. `missing` is only written when
+ * the document does not have those fields yet.
+ */
+export const patch = (id: string, fields: Record<string, unknown>, missing: Record<string, unknown> = {}) => {
   const set: Record<string, unknown> = {};
   const unset: Array<string> = [];
 
   for (const [name, value] of Object.entries(fields)) {
-    if (value === undefined || value === '') unset.push(name);
+    if (value === undefined || value === null || value === '') unset.push(name);
     else set[name] = value;
   }
 
-  return mutate([{ patch: { id, ...(Object.keys(set).length ? { set } : {}), ...(unset.length ? { unset } : {}) } }]);
+  return mutate([
+    {
+      patch: {
+        id,
+        ...(Object.keys(missing).length ? { setIfMissing: missing } : {}),
+        ...(Object.keys(set).length ? { set } : {}),
+        ...(unset.length ? { unset } : {}),
+      },
+    },
+  ]);
 };
 
 /** The checks shown in Configuración → Contenido del sitio. */

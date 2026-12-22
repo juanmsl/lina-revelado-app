@@ -1,10 +1,12 @@
+import { cameraChange, positionText } from '../shared/shot';
+
 import { regeneratePhoto } from './cloudinary';
 import { loadLibrary } from './library';
 import { mutate, query } from './sanity';
 import { markChanged, markUnpublished, readPlain, unmarkUnpublished } from './settings';
 import { dropSnapshots, readSnapshots, setSnapshots, type Doc, type Snapshot } from './snapshots';
 
-import type { Change, ChangeField, ChangeKind, DiscardResult, PublishReview } from '../shared/api';
+import type { Change, ChangeField, ChangeKind, DiscardResult, PublishReview, ShotData } from '../shared/api';
 
 /**
  * 06 · Publicar — revisar cambios: what changed in Sanity since the last publication, field by field, and
@@ -14,8 +16,8 @@ import type { Change, ChangeField, ChangeKind, DiscardResult, PublishReview } fr
 type Ref = { _ref?: string };
 type Row = { photos?: Array<Ref> };
 
-/** Fields that are not content, or that publishing rewrites by itself. */
-const IGNORED = new Set(['_id', '_type', '_rev', '_createdAt', '_updatedAt', 'urls', 'key']);
+/** Fields that are not content, that publishing rewrites by itself, or that the site does not read. */
+const IGNORED = new Set(['_id', '_type', '_rev', '_createdAt', '_updatedAt', 'urls', 'key', 'shotOriginal']);
 
 const LABELS: Record<string, Record<string, string>> = {
   photo: {
@@ -60,7 +62,13 @@ const undoLog = new Map<string, Array<{ id: string; before: Doc | null; after: D
 /** The dialog opened again or the site was published: earlier discards can no longer be undone. */
 export const forgetUndo = () => undoLog.clear();
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+/** An object's keys may come back from Sanity in another order: sorted, so it still counts as the same value. */
+const sorted = (_: string, value: unknown) =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+    : value;
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null, sorted) === JSON.stringify(b ?? null, sorted);
 
 const empty = (value: unknown) => value === undefined || value === null || value === '';
 
@@ -135,7 +143,7 @@ const show = (type: string, name: string, value: unknown, doc: Doc | null, names
 
   if (name === 'width' || name === 'height') return `${doc?.width ?? '?'} × ${doc?.height ?? '?'}`;
 
-  if (name === 'latitude' || name === 'longitude') return 'con posición';
+  if (name === 'latitude' || name === 'longitude') return positionText((doc ?? {}) as ShotData) ?? '—';
 
   if (typeof value === 'object') return 'con datos';
 
@@ -155,6 +163,14 @@ const fieldsOf = (type: string, before: Doc, after: Doc, names: Names): Array<Ch
 
     if (name === 'gallery' || name === 'preview') {
       fields.push({ label, before: null, after: rowsSummary(names, before[name], after[name]) });
+
+      continue;
+    }
+
+    if (name === 'camera') {
+      const camera = cameraChange((before as ShotData).camera, (after as ShotData).camera);
+
+      fields.push({ label, before: camera.before ?? '—', after: camera.after ?? '—' });
 
       continue;
     }

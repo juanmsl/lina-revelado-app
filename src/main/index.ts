@@ -139,7 +139,9 @@ const registerIpc = () => {
   handle(CHANNELS.uploadInbox, (ids: Array<string>, projectId: string | null, newProject: NewProject | null) =>
     uploadInbox(ids, projectId, newProject, send),
   );
-  handle(CHANNELS.uploadFileFor, (photoId: string) => uploadFileFor(window(), photoId, send));
+  handle(CHANNELS.uploadFileFor, (photoId: string, replace?: boolean) =>
+    uploadFileFor(window(), photoId, replace === true, send),
+  );
   handle(CHANNELS.deletePhoto, (photoId: string, newCovers: Record<string, string>) =>
     deletePhoto(photoId, newCovers && typeof newCovers === 'object' ? newCovers : {}, send),
   );

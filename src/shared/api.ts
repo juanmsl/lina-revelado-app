@@ -96,6 +96,9 @@ export type Camera = { iso?: number; exposure?: string; aperture?: number; focal
 /** What the EXIF of the original file says about the shot. Every field is optional. */
 export type ShotData = { camera?: Camera; latitude?: Coordinate; longitude?: Coordinate; altitude?: string };
 
+/** Changes to the shot data: only the values that changed, `null` to remove one. */
+export type ShotPatch = { [K in keyof ShotData]?: ShotData[K] | null };
+
 export type PhotoStatus = 'uploaded' | 'missing';
 
 export type Photo = {
@@ -112,6 +115,11 @@ export type Photo = {
   longitude?: Coordinate;
   altitude?: string;
   camera?: Camera;
+  /**
+   * The shot data as it came in the file, or as Sanity had it before its first edit. Missing on photos never edited
+   * and uploaded before this existed: their current values are the original ones.
+   */
+  shotOriginal?: ShotData;
   watermark: boolean;
   provisional: boolean;
   /** Whether the original is in Cloudinary (lina/photos/<name>). */
@@ -168,9 +176,8 @@ export type Library = {
 };
 
 /** Fields the window can change on each kind of document. */
-export type PhotoPatch = Partial<
-  Pick<Photo, 'title' | 'description' | 'region' | 'altitude' | 'watermark' | 'provisional'>
->;
+export type PhotoPatch = Partial<Pick<Photo, 'title' | 'description' | 'region' | 'watermark' | 'provisional'>> &
+  ShotPatch;
 export type ProjectPatch = Partial<Pick<Project, 'title' | 'subtitle' | 'summary' | 'categoryId'>>;
 export type CategoryPatch = Partial<Pick<Category, 'label' | 'title' | 'voice' | 'intro'>>;
 
@@ -344,8 +351,11 @@ export type ReveladoApi = {
     /** A project to create with the first photo that uploads as its cover (when `projectId` is null). */
     newProject?: NewProject | null,
   ) => Promise<{ inbox: Array<InboxItem>; library: Library }>;
-  /** Uploads a file for a photo that already exists in Sanity (first upload or replacement). */
-  uploadFileFor: (photoId: string) => Promise<Library | null>;
+  /**
+   * Uploads a file for a photo that already exists in Sanity (first upload or replacement). A replacement also takes
+   * the shot data of the new file, when it has any.
+   */
+  uploadFileFor: (photoId: string, replace?: boolean) => Promise<Library | null>;
   /**
    * Deletes a photo: takes it out of its projects (a project whose cover it is
    * gets the one in `newCovers`, project ID → photo ID), deletes it from Sanity
