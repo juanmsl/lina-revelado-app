@@ -16,7 +16,7 @@ type Props = {
 
 /**
  * "Datos para el sitio": the photo fields linanieto.com shows (Título, Descripción, Lugar, Altitud, Foto
- * provisional). Shared by the inspector and 02; both save only the changed fields. Give it a `key` per photo so
+ * provisional). The altitude is only in the inspector: 02 edits it in "Datos de toma" (ShotDataCard). Shared by the inspector and 02; both save only the changed fields. Give it a `key` per photo so
  * it starts from the saved values.
  */
 export const PhotoForm = ({ photo, onSave, layout = 'stack', aside }: Props) => (
@@ -27,7 +27,7 @@ export const PhotoForm = ({ photo, onSave, layout = 'stack', aside }: Props) => 
       title: photo.title,
       description: photo.description,
       region: photo.region ?? '',
-      altitude: photo.altitude ?? '',
+      ...(layout === 'stack' && { altitude: photo.altitude ?? '' }),
       provisional: photo.provisional,
     }}
     onSubmit={patch => onSave({ type: 'photo', id: photo._id, patch })}
@@ -40,10 +40,14 @@ export const PhotoForm = ({ photo, onSave, layout = 'stack', aside }: Props) => 
       rows={layout === 'card' ? 2 : 3}
       rules={required}
     />
-    <div className='grid grid-cols-[1fr_7rem] gap-3'>
+    {layout === 'card' ? (
       <Input.Controller name='region' label='Lugar' placeholder='Puerto Nariño, Amazonas' />
-      <Input.Controller name='altitude' label='Altitud' placeholder='80m' />
-    </div>
+    ) : (
+      <div className='grid grid-cols-[1fr_7rem] gap-3'>
+        <Input.Controller name='region' label='Lugar' placeholder='Puerto Nariño, Amazonas' />
+        <Input.Controller name='altitude' label='Altitud' placeholder='80m' />
+      </div>
+    )}
     <Switch.Controller name='provisional' label='Foto provisional' color='accent' size='small' />
   </EditForm>
 );

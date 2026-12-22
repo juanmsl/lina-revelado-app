@@ -284,6 +284,17 @@ textarea {
     }
   }
 
+  /* "Datos de toma" in 02 (ShotDataCard): messages without an icon, and a 28 px "Editar" in the header. */
+  .shot-form .form-field .field-message svg {
+    display: none;
+  }
+
+  .polpo-button.shot-edit {
+    height: 1.75rem;
+    min-height: 0;
+    padding-block: 0;
+  }
+
   /* The search box in the title bar is quieter: no label, raised surface. */
   .title-search .field-content {
     background: var(--color-ink);

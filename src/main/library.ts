@@ -2,7 +2,7 @@ import { configure, photoPublicId, signedUrl, uploadedPhotoIds } from './cloudin
 import { patch, query } from './sanity';
 import { markChanged, readPlain } from './settings';
 
-import type { Category, EditTarget, Library, Photo, PhotoRow, Project } from '../shared/api';
+import type { Category, EditTarget, Library, Photo, PhotoPatch, PhotoRow, Project, ShotData } from '../shared/api';
 
 /**
  * The library: categories, projects and photos from Sanity, plus whether each
@@ -22,7 +22,7 @@ const LIBRARY_QUERY = `{
     "blueToColorKey": blueToColor->key
   },
   "photos": *[_type == "photo"] | order(title asc) {
-    _id, key, file, width, height, title, description, region, latitude, longitude, altitude, camera,
+    _id, key, file, width, height, title, description, region, latitude, longitude, altitude, camera, shotOriginal,
     "watermark": coalesce(watermark, true),
     "provisional": coalesce(provisional, false)
   }
@@ -104,6 +104,27 @@ export const loadLibrary = async (): Promise<Library> => {
   };
 };
 
+const SHOT_FIELDS = ['camera', 'latitude', 'longitude', 'altitude'] as const satisfies Array<keyof ShotData>;
+
+/**
+ * Before the first edit of a photo's shot data, whichever form it comes from, its values become `shotOriginal`: it
+ * goes in the same mutation as the edit, and never replaces one that is already there.
+ */
+const originalShot = async (id: string, changes: PhotoPatch): Promise<{ shotOriginal?: ShotData }> => {
+  if (!SHOT_FIELDS.some(name => name in changes)) return {};
+
+  const saved = await query<(ShotData & { hasOriginal: boolean }) | null>(
+    '*[_id == $id][0]{ camera, latitude, longitude, altitude, "hasOriginal": defined(shotOriginal) }',
+    { id },
+  );
+
+  if (!saved) throw new Error('La foto ya no existe en Sanity.');
+
+  const { hasOriginal, ...shot } = saved;
+
+  return hasOriginal ? {} : { shotOriginal: clean(shot) };
+};
+
 /** Saves one edit in Sanity and reads the library again. */
 export const edit = async (target: EditTarget) => {
   if (target.type === 'project') {
@@ -114,7 +135,7 @@ export const edit = async (target: EditTarget) => {
       ...(categoryId ? { category: { _type: 'reference', _ref: categoryId } } : {}),
     });
   } else {
-    await patch(target.id, target.patch);
+    await patch(target.id, target.patch, target.type === 'photo' ? await originalShot(target.id, target.patch) : {});
 
     // A new watermark choice leaves the photo's versions stale until they are made again.
     if (target.type === 'photo' && target.patch.watermark !== undefined) await markChanged([target.id], true);

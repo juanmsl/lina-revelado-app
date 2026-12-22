@@ -23,7 +23,7 @@ pnpm dev       # the app with hot reload
 pnpm build     # type check + build to out/
 pnpm start     # run the built app
 pnpm lint      # ESLint (polpo-eslint-config)
-pnpm test      # unit tests of the quote math and helpers (node --test, src/**/*.test.ts)
+pnpm test      # unit tests of the quote math, the shot data and helpers (node --test, src/**/*.test.ts)
 pnpm seed:quotes  # dev only: writes 12 example quotes to the local quotes.json (--force replaces, --empty deletes)
 pnpm dist      # build + package for macOS: dist/Revelado-<version>-<arch>.dmg and .zip
 ```
@@ -91,7 +91,7 @@ src/
     arrange.ts    moving photos between projects, covers and gallery order
     deletion.ts   deleting a photo from Sanity and Cloudinary
     inbox.ts      imported photos: web copies, upload, creation in Sanity, place in a project
-    exif.ts       shot data read from the original file on import
+    exif.ts       shot data read from the original file on import and when it is replaced
     publish.ts    versions of a photo, regeneration, publishing (signed URLs + Deploy Hook)
     snapshots.ts  snapshots.json: each changed document as it was at the last publication
     changes.ts    06 · Publicar: the changes since the last publication, Descartar and Deshacer
@@ -104,7 +104,7 @@ src/
   preload/    window.revelado: the only bridge (contextIsolation and sandbox on)
   shared/     api.ts: types and IPC channels shared by both sides; quote-math.ts (the quote calculation, pure),
               quotes.ts (quote types, statuses, numbering), quote-templates.ts (the 7 services, Boda's template),
-              proposal.ts (what the proposal PDF says)
+              proposal.ts (what the proposal PDF says), shot.ts ("Datos de toma": validation, formats, changes)
   renderer/   the interface (index.html with a strict CSP)
     src/pages      LibraryPage (01), PhotoDetailPage (02), InboxPage (03), SettingsPage (04)
     src/quotes     the Cotizador (Cotizar in the rail): QuotesTitleBar, QuotesSidebar, QuotesApp, QuoteList and
@@ -113,7 +113,7 @@ src/
                    step with its inspector: ServiceStep, ClientStep, CostsStep, PriceStep, PdfStep), SentPage (09),
                    QuoteDetail (10, payments), EmailDialog (08), StudioPage (12), useStudio, proposal/ (ProposalDocument, its preview and the print page)
     src/components rail/ (AppRail), TitleBar, ThemeButton, GridZoomControl, Sidebar, PhotoCard, StatusBadge, Inspector, EditForm and PhotoForm (shared by 01 and
-                   02), dialogs (Dialog and its uses, PublishDialog for 06), ProgressPanel, WatermarkCard;
+                   02), ShotDataCard ("Datos de toma" in 02), dialogs (Dialog and its uses, PublishDialog for 06), ProgressPanel, WatermarkCard;
                    versions/ (02) and settings/ (04)
 ```
 
@@ -172,13 +172,20 @@ The screens follow the Figma file:
 - **02 · Detalle de la foto:** everything about one photo, editable, plus its versions. The page scrolls.
   - Left: the preview of the chosen version (its label starts with the version's name), the file box (Original,
     public_id, Archivo) and "Datos de toma".
+  - "Datos de toma": ISO, exposure, aperture, focal length, position and altitude, locked until "Editar". "Actualizar"
+    saves only what changed, "Restablecer" fills the fields with the original values (saved only with "Actualizar"),
+    and "Cancelar" or Esc locks without saving. An empty field removes that value; latitude and longitude go together;
+    a decimal comma is fine. The edited values show their original struck through, with the pill "Editado". The
+    originals live in the photo's `shotOriginal` in Sanity (the site ignores it): written on upload, or on the first
+    edit for photos that were already there, and never overwritten by an edit.
   - "Datos de la foto": Ubicación (move it, "Usar como portada de …") and Marca de agua, saved right away, and the
-    same "Datos para el sitio" form as the inspector, saved with "Guardar en Sanity" (only the changed fields; the
+    same "Datos para el sitio" form as the inspector (without the altitude), saved with "Guardar en Sanity" (only the changed fields; the
     footer counts the unsaved changes). Saving updates the library, so 01 shows it without reloading.
   - "Versiones": the seven named transformations: whether the photo uses each one, its size, weight and status in
     Cloudinary, and links to open or copy each signed URL. A click on a row (or Enter) shows it in the preview;
     the default is `lina_thumb`, or `lina_page` for a photo without watermark.
-  - Header: "Eliminar foto", "Reemplazar archivo" and "Regenerar versiones" (deletes the generated ones and creates
+  - Header: "Eliminar foto", "Reemplazar archivo" (also takes the new file's shot data, as current and original
+    values, unless it has no EXIF) and "Regenerar versiones" (deletes the generated ones and creates
     them again); "Copiar URLs firmadas" and "Generar" in the versions card.
 - **03 · Sin organizar:** "Importar fotos" (or drop files on the window) makes a web copy of each photo, like the
   site asks for: JPEG, at most 3000 px on the long side and under 10 MB (Cloudinary's limit on the free plan),
@@ -271,6 +278,7 @@ The screens follow the Figma file:
   "Exportar", the LN monogram in the PDF, quotes on more than one Mac. Spec, calculation, statuses and stages in
   [`docs/cotizador.md`](docs/cotizador.md).
 - Show the Vercel deployment's progress after publishing (see `.claude/CLAUDE.md` → Status for the options).
+- Try "Datos de toma" with a real photo: editing it, "Restablecer" and replacing its file.
 - Try 06 · Publicar with real data: discarding, undoing, discarding a watermark change (regenerates) and
   publishing from the dialog.
 - Publish the first signed release (with electron-updater) and check it opens with a double click and updates from
