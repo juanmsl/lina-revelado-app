@@ -1,5 +1,4 @@
-import { Button, Input, Select, Textarea } from 'polpo/components';
-import { useState } from 'react';
+import { Button, Select, Textarea } from 'polpo/components';
 
 import { formatMoney, quoteTotals } from '../../../shared/quote-math';
 import {
@@ -13,19 +12,19 @@ import {
   type ServiceDefaults,
   type ServiceRates,
 } from '../../../shared/quotes';
-import { Dialog } from '../components/Dialog';
 
 import { CostGroupsEditor } from './costs/CostGroupsEditor';
-import { plural } from './format';
+import { plural, type PhotoOf } from './format';
 import { Breadcrumb, Chip, InfoRow, InfoSection, PageTitle } from './parts';
+import { ServicePhoto } from './wizard/parts';
 
 type Props = {
+  /** The services offered in Sanity. */
   services: Array<ServiceRates>;
+  photoOf: PhotoOf;
   setServices: (services: Array<ServiceRates>) => void;
   selectedId: string;
   setSelectedId: (id: string) => void;
-  /** How many quotes use each service: one in use cannot be deleted. */
-  usage: Record<string, number>;
   dirty: boolean;
   saving: boolean;
   error: string | null;
@@ -75,68 +74,29 @@ const DefaultSelect = ({
   />
 );
 
-/** A name not taken yet: "Boda (copia)", "Boda (copia 2)"… */
-const copyName = (name: string, services: Array<ServiceRates>) => {
-  const taken = new Set(services.map(s => s.name.toLocaleLowerCase('es')));
-  let candidate = `${name} (copia)`;
-
-  for (let n = 2; taken.has(candidate.toLocaleLowerCase('es')); n += 1) candidate = `${name} (copia ${n})`;
-
-  return candidate;
-};
-
 /**
  * Figma 11 · Tarifas: each service's rubros and concepts with their default quantities and values, and in the
  * inspector its default imprevistos, margen, anticipo, redondeo and validez. Changes are kept as a draft until
- * "Guardar cambios" and apply only to new quotes.
+ * "Guardar cambios" and apply only to new quotes. The services themselves (name, photo, order) come from Sanity.
  */
 export const RatesPage = ({
   services,
+  photoOf,
   setServices,
   selectedId,
   setSelectedId,
-  usage,
   dirty,
   saving,
   error,
   onSave,
   onDiscard,
 }: Props) => {
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const service = services.find(s => s.id === selectedId) ?? services[0];
 
   if (!service) return null;
 
   const setService = (next: ServiceRates) => setServices(services.map(s => (s.id === next.id ? next : s)));
   const totals = quoteTotals(service.groups, pricingFromDefaults(service.defaults));
-  const used = usage[service.id] ?? 0;
-
-  const duplicate = () => {
-    const copy: ServiceRates = {
-      ...service,
-      id: `${service.id.split('-')[0]}-${crypto.randomUUID().slice(0, 8)}`,
-      name: copyName(service.name, services),
-      groups: service.groups.map(group => ({
-        ...group,
-        id: crypto.randomUUID(),
-        concepts: group.concepts.map(concept => ({ ...concept, id: crypto.randomUUID() })),
-      })),
-      defaults: { ...service.defaults },
-    };
-    const at = services.indexOf(service) + 1;
-
-    setServices([...services.slice(0, at), copy, ...services.slice(at)]);
-    setSelectedId(copy.id);
-  };
-
-  const remove = () => {
-    const at = services.indexOf(service);
-    const rest = services.filter(s => s.id !== service.id);
-
-    setServices(rest);
-    setSelectedId(rest[Math.max(0, at - 1)].id);
-    setConfirmDelete(false);
-  };
 
   return (
     <>
@@ -183,24 +143,18 @@ export const RatesPage = ({
       >
         <div className='flex flex-col'>
           <span className='eyebrow'>Servicio</span>
-          <div className='rates-title'>
-            <Input
-              name={`${service.id}-name`}
-              value={service.name}
-              setValue={name => setService({ ...service, name })}
-              placeholder='Nombre del servicio'
-            />
-          </div>
+          <span className='font-title text-2xl font-extrabold tracking-[-0.01em] text-foreground'>{service.name}</span>
           <span className='font-code t-small text-smoke'>
             {plural(conceptCount(service.groups), 'concepto', 'conceptos')} ·{' '}
             {plural(service.groups.length, 'rubro', 'rubros')}
           </span>
         </div>
-        <div
-          aria-hidden
-          className='h-25 shrink-0 rounded-lg'
-          style={{ background: `linear-gradient(${service.gradient[0]}, ${service.gradient[1]})` }}
-        />
+        <ServicePhoto url={photoOf(service.id)} className='h-30 w-full' />
+        {service.categoryId && (
+          <span className='font-code t-small text-smoke'>
+            El nombre y la foto son los de su categoría en Fotos (“Ofrecer como servicio”).
+          </span>
+        )}
         <span className='eyebrow'>Valores por defecto</span>
         <div className='grid grid-cols-2 gap-x-2.5 gap-y-4'>
           {FIELDS.map(field => (
@@ -241,44 +195,7 @@ export const RatesPage = ({
           <InfoRow label='Costo base' value={formatMoney(totals.directCost)} />
           <InfoRow label='Precio sugerido' value={formatMoney(totals.price)} strong bright />
         </InfoSection>
-        <div className='flex flex-col gap-2.5'>
-          <Button color='primary' variant='outlined' size='small' fullWidth onClick={duplicate}>
-            Duplicar servicio
-          </Button>
-          {used === 0 && services.length > 1 && (
-            <Button color='alert' variant='text' size='small' fullWidth onClick={() => setConfirmDelete(true)}>
-              Eliminar servicio
-            </Button>
-          )}
-          {used > 0 && (
-            <span className='text-center font-code t-small text-smoke'>
-              No se puede eliminar: {plural(used, 'presupuesto lo usa', 'presupuestos lo usan')}.
-            </span>
-          )}
-        </div>
       </aside>
-      <Dialog
-        id='delete-service'
-        title={`Eliminar ${service.name}`}
-        voice='y su plantilla'
-        isOpen={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
-        actions={
-          <>
-            <Button color='primary' variant='text' size='small' onClick={() => setConfirmDelete(false)}>
-              Cancelar
-            </Button>
-            <Button color='alert' variant='solid' size='small' onClick={remove}>
-              Eliminar servicio
-            </Button>
-          </>
-        }
-      >
-        <p className='t-body text-ash'>
-          Se quitan sus {plural(conceptCount(service.groups), 'concepto', 'conceptos')} de Tarifas al guardar los
-          cambios. Ningún presupuesto lo usa.
-        </p>
-      </Dialog>
     </>
   );
 };

@@ -98,6 +98,7 @@ const MonthCard = ({ rows }: { rows: Array<QuoteRow> }) => {
 
 type Props = {
   rows: Array<QuoteRow>;
+  /** Every service of Tarifas. One no longer offered shows only while it has quotes. */
   services: Array<ServiceRates>;
   place: QuotesPlace;
   onPlace: (place: QuotesPlace) => void;
@@ -135,19 +136,21 @@ export const QuotesSidebar = ({ rows, services, place, onPlace }: Props) => {
         />
       ))}
       <Section label='Por servicio' />
-      {services.map(service => (
-        <NavItem
-          key={service.id}
-          label={service.name}
-          count={rows.filter(row => row.quote.serviceId === service.id).length}
-          active={list?.serviceId === service.id}
-          onClick={() => onPlace({ kind: 'list', status: 'all', serviceId: service.id })}
-        />
-      ))}
+      {services
+        .filter(s => s.offered || rows.some(row => row.quote.serviceId === s.id))
+        .map(service => (
+          <NavItem
+            key={service.id}
+            label={service.name}
+            count={rows.filter(row => row.quote.serviceId === service.id).length}
+            active={list?.serviceId === service.id}
+            onClick={() => onPlace({ kind: 'list', status: 'all', serviceId: service.id })}
+          />
+        ))}
       <Section label='Negocio' />
       <NavItem
         label='Tarifas'
-        count={services.length}
+        count={services.filter(s => s.offered).length}
         active={place.kind === 'rates'}
         onClick={() => onPlace({ kind: 'rates' })}
       />

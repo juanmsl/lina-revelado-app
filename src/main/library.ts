@@ -2,6 +2,7 @@ import { factDocuments } from '../shared/facts';
 import { NO_SERVICE, serviceDocument } from '../shared/service';
 
 import { configure, photoPublicId, signedUrl, uploadedPhotoIds } from './cloudinary';
+import { syncRates } from './quotes';
 import { patch, query } from './sanity';
 import { markChanged, readPlain } from './settings';
 
@@ -106,8 +107,19 @@ export const loadLibrary = async (): Promise<Library> => {
     };
   });
 
+  const categories = raw.categories.map(c => ({
+    ...clean(c),
+    service: { ...NO_SERVICE, ...clean(c.service ?? {}) },
+  }));
+
+  try {
+    await syncRates(categories);
+  } catch (error) {
+    warnings.push(`No se pudieron actualizar los servicios del Cotizador: ${(error as Error).message}`);
+  }
+
   return {
-    categories: raw.categories.map(c => ({ ...clean(c), service: { ...NO_SERVICE, ...clean(c.service ?? {}) } })),
+    categories,
     projects: raw.projects.map(p => ({
       ...clean(p),
       facts: (p.facts ?? []).map(f => ({ label: f.label ?? '', value: f.value ?? '' })),

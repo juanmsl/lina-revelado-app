@@ -76,3 +76,6 @@ export const compactMoney = (value: number) => {
 
   return `$ ${Math.round(value / 1000)} mil`;
 };
+
+/** The URL of a service's photo in Sanity, or null (no Cloudinary, not read yet, or no longer offered). */
+export type PhotoOf = (serviceId: string) => string | null;

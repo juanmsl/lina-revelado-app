@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LuPlus } from 'react-icons/lu';
 
 import { quoteTotals } from '../../../shared/quote-math';
+import { withTemplates } from '../../../shared/quote-services';
 import { clientName, type QuotePayment, type QuoteView, type Rates, type ServiceRates } from '../../../shared/quotes';
 import { api } from '../api';
 import { Dialog } from '../components/Dialog';
@@ -16,9 +17,10 @@ import { QuotesSidebar, type QuotesPlace } from './QuotesSidebar';
 import { RatesPage } from './RatesPage';
 import { SentPage } from './SentPage';
 import { StudioPage } from './StudioPage';
+import { type PhotoOf } from './format';
 import { QuoteWizard } from './wizard/QuoteWizard';
 
-import type { SavedPdf } from '../../../shared/api';
+import type { Library, SavedPdf } from '../../../shared/api';
 
 /** What the title bar needs to know: its search only works on the list. */
 export type QuotesMode = 'loading' | 'empty' | 'list' | 'rates' | 'studio' | 'wizard' | 'sent' | 'detail';
@@ -84,6 +86,8 @@ const FirstTime = ({ onRates, onNew }: { onRates: () => void; onNew: () => void 
 type Props = {
   /** Cotizar is the part on screen: its data is read again each time it comes back. */
   active: boolean;
+  /** Fotos' library: each reading updates the services, and it has their photos. */
+  library: Library | null;
   /** The title bar's search ("Buscar por cliente o número…"). */
   search: string;
   onMode: (mode: QuotesMode) => void;
@@ -97,7 +101,7 @@ type Props = {
  * Cotizar (the Cotizador, docs/cotizador.md): the list of quotes (01) or its first-time state (02), and Tarifas
  * (11). Quotes and rates live in quotes.json and rates.json on this computer (src/main/quotes.ts).
  */
-export const QuotesApp = ({ active, search, onMode, newRequest, openRequest }: Props) => {
+export const QuotesApp = ({ active, library, search, onMode, newRequest, openRequest }: Props) => {
   const [quotes, setQuotes] = useState<Array<QuoteView> | null>(null);
   const [rates, setRates] = useState<Rates | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -107,7 +111,7 @@ export const QuotesApp = ({ active, search, onMode, newRequest, openRequest }: P
 
   // Tarifas: a draft of every service, saved with "Guardar cambios".
   const [draft, setDraft] = useState<Array<ServiceRates> | null>(null);
-  const [serviceId, setServiceId] = useState('boda');
+  const [serviceId, setServiceId] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [pending, setPending] = useState<QuotesPlace | null>(null);
@@ -131,15 +135,26 @@ export const QuotesApp = ({ active, search, onMode, newRequest, openRequest }: P
     }
   }, []);
 
+  // Also after the library is read: the services follow Sanity.
   useEffect(() => {
     if (active) void load();
-  }, [active, load]);
+  }, [active, load, library?.loadedAt]);
 
   // A reminder was noted in the main process: its activity changed.
   useEffect(() => api.onQuotesChanged(() => void load()), [load]);
 
   const services = useMemo(() => rates?.services ?? [], [rates]);
-  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(services);
+  const offered = useMemo(() => services.filter(service => service.offered), [services]);
+  // Only the templates are edited here: names and order may change under the draft.
+  const edited = useMemo(() => draft && withTemplates(offered, draft), [draft, offered]);
+  const dirty = edited !== null && JSON.stringify(edited) !== JSON.stringify(offered);
+
+  const photoOf: PhotoOf = id => {
+    const categoryId = services.find(service => service.id === id)?.categoryId;
+    const photoId = library?.categories.find(category => category._id === categoryId)?.service.photoId;
+
+    return library?.photos.find(photo => photo._id === photoId)?.previewUrl ?? null;
+  };
 
   const rows = useMemo<Array<QuoteRow>>(
     () => (quotes ?? []).map(quote => ({ quote, price: quoteTotals(quote.groups, quote.pricing).price })),
@@ -195,7 +210,7 @@ export const QuotesApp = ({ active, search, onMode, newRequest, openRequest }: P
     if (next.kind !== 'studio') setStudioDirty(false);
 
     if (next.kind === 'rates') {
-      setDraft(services);
+      setDraft(offered);
       setSaveError(null);
     } else {
       setDraft(null);
@@ -329,16 +344,16 @@ export const QuotesApp = ({ active, search, onMode, newRequest, openRequest }: P
   };
 
   const save = async (then?: () => void) => {
-    if (!draft) return;
+    if (!edited) return;
 
     setSaving(true);
     setSaveError(null);
 
     try {
-      const saved = await api.saveRates({ services: draft });
+      const saved = await api.saveRates({ services: edited });
 
       setRates(saved);
-      setDraft(saved.services);
+      setDraft(saved.services.filter(service => service.offered));
       then?.();
     } catch (error) {
       setSaveError((error as Error).message);
@@ -347,16 +362,6 @@ export const QuotesApp = ({ active, search, onMode, newRequest, openRequest }: P
       setSaving(false);
     }
   };
-
-  const usage = useMemo(
-    () =>
-      rows.reduce<Record<string, number>>((acc, { quote }) => {
-        acc[quote.serviceId] = (acc[quote.serviceId] ?? 0) + 1;
-
-        return acc;
-      }, {}),
-    [rows],
-  );
 
   const placeQuote =
     place.kind === 'sent' || place.kind === 'detail' ? (quotes?.find(q => q.id === place.quoteId) ?? null) : null;
@@ -378,6 +383,7 @@ export const QuotesApp = ({ active, search, onMode, newRequest, openRequest }: P
       <QuoteWizard
         key={place.key}
         services={services}
+        photoOf={photoOf}
         initial={quotes?.find(quote => quote.id === place.quoteId) ?? null}
         onExit={exitWizard}
         onRates={() => go({ kind: 'rates' })}
@@ -418,19 +424,19 @@ export const QuotesApp = ({ active, search, onMode, newRequest, openRequest }: P
           onFollowUp={on => void setFollowUp(placeQuote, on)}
         />
       );
-  } else if (place.kind === 'rates' && draft) {
+  } else if (place.kind === 'rates' && edited) {
     content = (
       <RatesPage
-        services={draft}
+        services={edited}
+        photoOf={photoOf}
         setServices={setDraft}
         selectedId={serviceId}
         setSelectedId={setServiceId}
-        usage={usage}
         dirty={dirty}
         saving={saving}
         error={saveError}
         onSave={() => void save()}
-        onDiscard={() => setDraft(services)}
+        onDiscard={() => setDraft(offered)}
       />
     );
   } else if (place.kind === 'studio') {
@@ -476,7 +482,7 @@ export const QuotesApp = ({ active, search, onMode, newRequest, openRequest }: P
       {place.kind !== 'wizard' && (
         <QuotesSidebar
           rows={rows}
-          services={draft ?? services}
+          services={services}
           place={placeQuote ? { kind: 'list', status: placeQuote.status, serviceId: null } : place}
           onPlace={go}
         />

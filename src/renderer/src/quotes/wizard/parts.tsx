@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
-
 import { cn } from 'polpo/helpers';
+import { useState, type ReactNode } from 'react';
+import { LuImageOff } from 'react-icons/lu';
 
 /** Figma "Barra de acciones": the step's summary on the left and its buttons on the right, under the content. */
 export const ActionBar = ({ title, detail, children }: { title: string; detail: string; children: ReactNode }) => (
@@ -11,16 +11,35 @@ export const ActionBar = ({ title, detail, children }: { title: string; detail: 
   </div>
 );
 
-/** A service's card colour (Figma "miniatura"), or the dashed empty box of "En blanco". */
-export const ServiceSwatch = ({ gradient, className }: { gradient: [string, string] | null; className?: string }) =>
-  gradient ? (
+/** A service's photo in Sanity (`url` null: there is none to show), or the dashed empty box of "En blanco". */
+export const ServicePhoto = ({
+  url,
+  blank,
+  className,
+}: {
+  url: string | null;
+  blank?: boolean;
+  className?: string;
+}) => {
+  const [failed, setFailed] = useState<string | null>(null);
+
+  if (blank) return <div className={cn('rounded-lg border border-dashed border-border bg-background', className)} />;
+
+  return (
     <div
-      className={cn('rounded-lg', className)}
-      style={{ backgroundImage: `linear-gradient(to bottom, ${gradient[0]}, ${gradient[1]})` }}
-    />
-  ) : (
-    <div className={cn('rounded-lg border border-dashed border-border bg-background', className)} />
+      className={cn(
+        'flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-raised text-smoke',
+        className,
+      )}
+    >
+      {url && failed !== url ? (
+        <img src={url} alt='' draggable={false} className='size-full object-cover' onError={() => setFailed(url)} />
+      ) : (
+        <LuImageOff className='size-5' aria-hidden />
+      )}
+    </div>
   );
+};
 
 /** One setting of step 4 · Precio: its name and a hint on the left (230 px), the control on the right. */
 export const SettingRow = ({ label, hint, children }: { label: string; hint: string; children: ReactNode }) => (

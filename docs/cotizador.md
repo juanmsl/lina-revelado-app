@@ -23,7 +23,7 @@ the app rail.
   Interruptor). Every screen has a "— tema claro" copy; nothing needed but the variable mode.
 - **The PDF for the client never shows internal numbers**: no costs, no contingency, no margin. It shows what is
   included, the price, the payments, the conditions and a place to sign.
-- Service cards use colour gradients (like Revelado's photo cards), not photos.
+- Service cards show the service's photo from Sanity (Juan, 2026-12-22; they were colour gradients, as in Figma).
 
 ## Layout
 
@@ -159,7 +159,7 @@ open questions asked first.
   and a number is never reused, even after deleting a quote.
 - **Statuses:** stored as draft, sent or accepted; **Vencido is computed on read**: only an Enviado expires, when
   `sentAt + validez` has passed. Drafts never expire.
-- **Services:** all 7 exist from the start (Boda, Retrato, Moda, Producto, Arquitectura, Paisaje, Naturaleza), each
+- **Services** (until 2026-12-22, see Services from Sanity)**:** all 7 exist from the start (Boda, Retrato, Moda, Producto, Arquitectura, Paisaje, Naturaleza), each
   with its card gradient and shown in the sidebar with its count. Boda has the template above; the others are empty
   with Boda's defaults (5 %, 30 %, 50 %, a 100.000, 30 días). A service can be renamed, duplicated ("X (copia)") or
   deleted when no quote uses it (the main process refuses otherwise). A quote keeps its service's name, so renaming
@@ -295,3 +295,18 @@ open questions asked first.
 The first design (portfolio Figma `w3WthJXOQOkFUEW9wKw6Gy`, page "App · Cotizador", as a standalone app) and the
 internal cost template for a wedding (same file, page "Plantillas · Presupuestos") are kept for reference; the
 Revelado file is the one to build from.
+
+## Services from Sanity (Juan, 2026-12-22)
+
+- The services are the categories with "Ofrecer como servicio" on (`service.enabled` in Sanity): name, photo and
+  order come from there, and Tarifas no longer renames, duplicates or deletes them. `src/shared/quote-services.ts`
+  (tested) links each one to its template in `rates.json` by `categoryId`.
+- Each reading of the library updates `rates.json` (`syncRates`), so the last services stay when Sanity cannot be
+  read. Until the first reading, or with none on in Sanity, the ones stored are used.
+- A category takes over the built-in service it replaces (landscape → paisaje, architecture → arquitectura, people →
+  retrato, fashion → moda, product → producto) or one with its name ("Bodas" → Boda), with its ID, so its quotes
+  stay with it. Otherwise it starts empty.
+- A service that is not on stays in `rates.json` with `offered: false`: it leaves the new-quote cards and Tarifas,
+  and shows in the sidebar only while it has quotes, which keep working. Turning its category on brings its template
+  back. Boda is in this case until there is a category for weddings.
+- The photo is the library's preview. Without one (no Cloudinary, offline, not offered) the box shows a muted icon.

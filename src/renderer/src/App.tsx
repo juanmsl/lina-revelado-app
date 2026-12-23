@@ -412,6 +412,7 @@ export const App = () => {
           <div className={cn('flex min-w-0 flex-1', part !== 'quotes' && 'hidden')}>
             <QuotesApp
               active={part === 'quotes'}
+              library={library}
               search={quoteSearch}
               onMode={setQuotesMode}
               newRequest={newQuote}
