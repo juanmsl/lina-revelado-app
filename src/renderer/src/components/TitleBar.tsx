@@ -3,8 +3,6 @@ import { cn } from 'polpo/helpers';
 import { useEffect, useRef } from 'react';
 import { LuGlobe, LuPlus, LuRefreshCw, LuSearch } from 'react-icons/lu';
 
-import { ThemeButton } from './ThemeButton';
-
 import type { SettingsView } from '../../../shared/api';
 
 type Props = {
@@ -127,7 +125,6 @@ export const TitleBar = ({
         >
           <LuRefreshCw />
         </Button>
-        <ThemeButton />
       </div>
     </header>
   );

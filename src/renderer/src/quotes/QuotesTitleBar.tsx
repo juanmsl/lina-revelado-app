@@ -2,8 +2,6 @@ import { Button, Input, Typography } from 'polpo/components';
 import { useEffect, useRef } from 'react';
 import { LuPlus, LuSearch } from 'react-icons/lu';
 
-import { ThemeButton } from '../components/ThemeButton';
-
 type Props = {
   search: string;
   setSearch: (search: string) => void;
@@ -69,7 +67,6 @@ export const QuotesTitleBar = ({ search, setSearch, searchEnabled, onNew }: Prop
         <Button color='accent' variant='solid' size='small' onClick={onNew}>
           <LuPlus /> Nuevo presupuesto
         </Button>
-        <ThemeButton />
       </div>
     </header>
   );

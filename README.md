@@ -113,7 +113,7 @@ src/
                    Tarifas and the wizard), wizard/ (QuoteWizard with autosave, WizardSidebar and one file per
                    step with its inspector: ServiceStep, ClientStep, CostsStep, PriceStep, PdfStep), SentPage (09),
                    QuoteDetail (10, payments), EmailDialog (08), StudioPage (12), useStudio, proposal/ (ProposalDocument, its preview and the print page)
-    src/components rail/ (AppRail), TitleBar, ThemeButton, GridZoomControl, Sidebar, PhotoCard, StatusBadge, Inspector, EditForm and PhotoForm (shared by 01 and
+    src/components rail/ (AppRail, with the light switch), TitleBar, GridZoomControl, Sidebar, PhotoCard, StatusBadge, Inspector, EditForm and PhotoForm (shared by 01 and
                    02), ShotDataCard ("Datos de toma" in 02), dialogs (Dialog and its uses, PublishDialog for 06), ProgressPanel, WatermarkCard;
                    versions/ (02) and settings/ (04)
 ```
@@ -216,8 +216,8 @@ The screens follow the Figma file:
   photo leaves every gallery and preview (rows left empty are dropped), the new cover is set and the document is
   deleted; only then are the original and its versions deleted in Cloudinary (`invalidate`). If that last step
   fails, the app says so: the file is orphaned but the site stays consistent.
-- **Tema (Cuarto oscuro / Cuarto claro):** the app starts in the macOS appearance and follows it live. The sun/moon
-  button before Configuración ("Encender la luz" / "Apagar la luz") switches rooms until the app closes (not saved).
+- **Tema (Cuarto oscuro / Cuarto claro):** the app starts in the macOS appearance and follows it live. The bulb
+  button of the rail, above Ajustes ("Encender la luz" / "Apagar la luz") switches rooms until the app closes (not saved).
   The main process owns the choice (`nativeTheme.themeSource`); the CSS only reads `prefers-color-scheme` (light
   palette in `index.css`). Photos and the watermark preview look the same in both; dialogs dim with the
   `--color-scrim` token (72 % / 50 %).

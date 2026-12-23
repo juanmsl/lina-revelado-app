@@ -404,10 +404,10 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
   - Ask Juan before saving with a real photo. Check every state in both themes.
 - Theme (designed and built 2026-12-08). Figma: the variable mode "Cuarto claro", the component
   "Cambiar tema" (Recursos) in every title bar, and the light copies of 01, 04 and 05.
-  - Control: an icon button in the title bar, just before Configuración (34 px, 6 px radius, border, like the
-    gear). Dark shows the sun, aria-label and Tooltip "Encender la luz"; light shows the moon, "Apagar la luz";
-    `aria-pressed` is true in light. Same wording as the site's light switch. The icon is lucide's moon (react-icons
-    `LuMoon`, `LuSun`).
+  - Control: a rail button just above Ajustes (see App rail and grid zoom; until 2026-12-22, an icon button in the
+    title bar). Dark shows the bulb off, aria-label and Tooltip "Encender la luz"; light shows it on, "Apagar la luz";
+    `aria-pressed` is true in light. Same wording and icons as the site's light switch (react-icons
+    `LuLightbulbOff`, `LuLightbulb`; Figma still shows the sun and moon).
   - The app always starts in the macOS appearance (Juan's choice, 2026-12-08; unlike the site, which starts dark),
     and follows it live if macOS changes while it is open. The button overrides it for the rest of that session;
     the choice is not saved, so the next start follows macOS again.
@@ -454,10 +454,11 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
     - Cotizar is a skeleton until stage 2 (`src/renderer/src/quotes/`): its title bar, the sidebar with every count
       at 0 and no month card, and 02's empty state; search, "Nuevo presupuesto", "Revisar mis tarifas", "Crear el
       primer presupuesto" and the sidebar items are disabled (Polpo's disabled look, like the rest of the app).
-  - The gear leaves the title bar of every screen (Revelado and Cotizador); "Cambiar tema" is now the last control
-    there. 04 · Configuración opens from the rail's "Ajustes" (active there) and is global. Its "Volver a la
-    biblioteca" is gone (Juan, 2026-12-16), although the Figma frame still shows it. The Cotizador's "Datos del PDF"
-    stayed in the Cotizador's sidebar (stage 5).
+  - The gear leaves the title bar of every screen (Revelado and Cotizador); "Cambiar tema" was the last
+    control there until 2026-12-22, when Juan moved it to the rail, just above Ajustes (label "Luz"; the Figma frames
+    still show it in the title bar). 04 · Configuración opens from the rail's "Ajustes" (active there) and is global.
+    Its "Volver a la biblioteca" is gone (Juan, 2026-12-16), although the Figma frame still shows it. The Cotizador's
+    "Datos del PDF" stayed in the Cotizador's sidebar (stage 5).
   - Grid: the rail takes 60 px, so the photo cards shrink to keep 4 columns in 714 px: 162 px wide, thumbnail 190 px
     tall (same proportion as before, 171 × 200), 16 px between columns and 18 px between rows. Applies to every grid
     (01, 03, 05, 06); the component "Tarjeta de foto" in Recursos was not resized, only the instances.
