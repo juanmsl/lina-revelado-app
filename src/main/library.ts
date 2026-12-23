@@ -165,14 +165,14 @@ const servicesPatch = async (id: string, services: Array<CategoryService>) => {
     '*[_type == "category"]{ _id, service, services }',
   );
   const on = (list: Array<CategoryService>) => list.filter(service => service.enabled);
-  const others = saved.filter(category => category._id !== id).flatMap(category => on(servicesOf(category)));
+  const others = saved.filter(category => category._id !== id).flatMap(category => servicesOf(category));
   const documents = serviceDocuments(
     services,
     others.map(service => service.title),
   );
 
-  if (!others.length && !on(services).length) {
-    throw new Error('Tiene que quedar al menos un servicio activo en el portafolio.');
+  if (!on([...others, ...services]).length) {
+    throw new Error('Tiene que quedar al menos un servicio en el portafolio: muestra otro antes de quitar este.');
   }
 
   return { services: documents.length ? documents : null, service: null };

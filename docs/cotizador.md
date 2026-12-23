@@ -44,7 +44,7 @@ summary or the selected quote). Actions sit in a bar at the bottom of the conten
 | --- | --- |
 | 01 · Presupuestos | List: title with count, summary line, filter chips, "Más recientes", table (N.º, client and service, event date, total, status). The inspector shows the selected quote: event, price (precio, costo total, te quedan, anticipo), activity, "Seguir editando", "Descargar PDF". |
 | 02 · Presupuestos — primera vez | Empty state: "Todavía no hay presupuestos / empieza por el tipo de sesión", "Revisar mis tarifas", "Crear el primer presupuesto". |
-| 03 · 1 Servicio | A card with its photo per service on in Sanity (Figma still shows the first 7, with gradients; template with N concepts and base price) and "En blanco". Inspector: the template's rubros and base/suggested price, "Editar la plantilla en Tarifas". |
+| 03 · 1 Servicio | A card with its photo per service (Figma still shows the first 7, with gradients; template with N concepts and base price) and "En blanco". Inspector: the template's rubros and base/suggested price, "Editar la plantilla en Tarifas". |
 | 04 · 2 Cliente y evento | Nombres, correo, WhatsApp, cómo llegaron; fecha, lugar, horas de cobertura, invitados, entrega; "Momentos que se cubren" chips. Inspector: summary and estimated price. |
 | 05 · 3 Costos | Rubros (number, serif title, subtotal) with editable rows (component "Fila de costo": concept + detail, quantity stepper, unit, unit value, subtotal, menu), "+ Agregar concepto" per rubro. Inspector: cost per rubro, costo directo, "Agregar rubro". |
 | 06 · 4 Precio | Imprevistos and Margen (slider + value + amount), Redondear (No / 50.000 / 100.000 / 500.000), Descuento, Cobrar IVA (19 %, off), Anticipo (30 / 50 / 100 %), Validez (15 / 30 / 60 días). Inspector: the calculation, price for the client, payments, and "Te quedan $ … · N % del precio después de costos. Solo lo ves tú." |
@@ -185,7 +185,7 @@ open questions asked first.
   status; it stores `step` and `reached` so "Seguir editando" opens where Lina left off (older drafts open at Precio).
 - **Deleting:** "Eliminar borrador" in 01's inspector, drafts only, after a confirmation; the number is never reused.
   "Seguir editando" works for drafts only; editing an Enviado is stage 4.
-- **Service step:** a card with its photo per service on in Sanity (an empty one says "Sin conceptos") plus "En blanco"
+- **Service step:** a card with its photo per service (an empty one says "Sin conceptos") plus "En blanco"
   (no rubros, Boda's defaults, saved as "Sin plantilla", dashed box). Changing the service of an existing draft
   asks first and replaces its costs and price (activity "Cambió a la plantilla X"); client and event stay.
 - **Client step:** one row per person (Nombre, Apellido; "+ Agregar persona", up to 6). Only one name is required to
@@ -298,18 +298,21 @@ Revelado file is the one to build from.
 
 ## Services from Sanity (Juan, 2026-12-22)
 
-- The services are the ones on in Sanity (`services` of each category; a category can have several): name and photo
-  come from there, and Tarifas no longer renames, duplicates or deletes them. `src/shared/quote-services.ts`
-  (tested) links each one to its template in `rates.json` by `categoryId` and `serviceKey`.
+- The services are the ones in Sanity (`services` of each category; a category can have several). Since 2026-12-23 they
+  are created, edited and deleted here (sidebar and Tarifas, `quotes/ServiceDialog.tsx`), and `enabled` ("Mostrar en el
+  portafolio") only decides whether the site shows them: a hidden one works the same for quotes.
+  `src/shared/quote-services.ts` (tested) links each one to its template in `rates.json` by `categoryId` and
+  `serviceKey`.
+- Creating, editing and deleting need the library read from Sanity; without it the "+" is disabled.
 - Each reading of the library updates `rates.json` (`syncRates`), so the last services stay when Sanity cannot be
-  read. Until the first reading, or with none on in Sanity, the ones stored are used.
+  read. Until the first reading, or with none in Sanity, the ones stored are used.
 - A service without a template takes over one that no service of Sanity has: the first of a category, the built-in
   one it replaces (landscape → paisaje, architecture → arquitectura, people → retrato, fashion → moda, product →
   producto); any other, one with its name ("Bodas" → Boda). It keeps its ID, so its quotes stay with it. Otherwise it
   starts empty.
-- A service that is not on, or was deleted, stays in `rates.json` with `offered: false`: it leaves the new-quote cards
-  and Tarifas, and shows in the sidebar only while it has quotes, which keep working. Turning it on, or making it again
-  with the same name, brings its template back. Boda is in this case until it is added to a category (Personas).
+- A deleted service stays in `rates.json` with `offered: false`: it leaves the new-quote cards and Tarifas, and shows
+  in the sidebar only while it has quotes, which keep working ("Volver a crear el servicio" in its "···"). Making it
+  again with the same name brings its template back, as Boda did when Juan added it to Personas (2026-12-22).
 - Every list of the Cotizador (new-quote cards, sidebar, Tarifas) shows them alphabetically (Juan, 2026-12-23), with
   "En blanco" last. The site keeps the order of the categories (`byName`, only for showing: `rates.json` is not sorted).
-- The photo is the library's preview. Without one (no Cloudinary, offline, not offered) the box shows a muted icon.
+- The photo is the library's preview. Without one (no Cloudinary, offline, deleted) the box shows a muted icon.

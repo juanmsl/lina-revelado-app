@@ -229,14 +229,19 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
   inspector edits Sanity's `facts` as free rows (label and value; add, remove, reorder), and "Nuevo proyecto" asks
   for an optional "Tipo". "Fotos" is never stored: the site counts it, so the row is read-only and the label is
   refused, as are repeated labels and empty rows. In 06 each fact is its own line ("Ficha · Tipo").
-- Category services (2026-12-22, `shared/service.ts`, `components/CategoryServices.tsx`; no Figma frame): each category
-  has a list of services in its inspector (add, reorder, turn on or off, delete), each with a title, a description and
-  one of the category's photos. The ones on show on linanieto.com (/servicios and /cotizar) and in the Cotizador;
-  one switch for both (Juan's choice). Sanity: the category's `services: [{ _key, enabled, title, description, photo }]`.
-  Before it had only one, in `service`: it is still read (as the key `main`) and moves to the list the first time the
-  category's services are saved, so the site must read `services` before that. At least one stays on and the titles
-  of the ones on do not repeat, because the site's build fails otherwise. The photo of a service that is on cannot be
-  deleted; one that is off loses it. Not yet saved with real data.
+- Services (2026-12-23, `shared/service.ts`, `quotes/ServiceDialog.tsx`; no Figma frame): managed in the Cotizador, not
+  in the category inspector any more (Juan's choice). "+" next to POR SERVICIO creates one; the "···" of each row (on
+  hover) and "Editar servicio" in Tarifas edit it; it can be deleted. Fields: title, category (only when creating),
+  photo (any of the library, its category's first), description and "Mostrar en el portafolio" (off for a new one).
+  The Cotizador uses every service; the switch only decides whether linanieto.com shows it (/servicios and /cotizar,
+  after publishing), and the sidebar marks the hidden ones with a crossed-out eye.
+  - Sanity: they stay in each category's `services: [{ _key, enabled, title, description, photo }]` (`enabled` is the
+    switch), so the site needed no change. Before 2026-12-22 a category had only one, in `service`: it is still read
+    (as the key `main`) and moves to the list the first time the category's services are saved.
+  - Titles never repeat; the description and the photo are only required to show it. At least one stays on the site,
+    because its build fails otherwise. The photo of one on the site cannot be deleted; a hidden one loses it.
+  - The site's order is the categories' and then the list's; there is no control to reorder the list now.
+  - Used with real data: Juan added Boda to Personas (2026-12-22, with the previous interface).
 - Publishing stays manual: only "Publicar" signs the URLs and calls the Deploy Hook. Every Sanity write outside
   publishing records the document ID in settings.json `unpublished`, and the button turns gold with
   "Publicar · N cambios". A successful deploy clears the IDs that were pending when it started.
@@ -486,9 +491,8 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
   people; the math in `src/shared/quote-math.ts` with `node --test` tests (`pnpm test`,
   also in CI). Polpo gotchas found: Button has no `ghost` variant; `Input`/`InputNumber` put `className` on the
   `<input>`, so wrap them to style the field; Menu needs `backdrop='transparent'` to avoid blurring the page.
-- Cotizador services (2026-12-22): they are the services on in Sanity, with their photo on the cards;
-  `rates.json` only keeps their templates and never drops one that is not on. Details in `docs/cotizador.md` →
-  Services from Sanity.
+- Cotizador services (2026-12-22): they are the services in Sanity, with their photo on the cards; `rates.json` only
+  keeps their templates and never drops one that was deleted. Details in `docs/cotizador.md` → Services from Sanity.
 - Wizard (stage 3, 2026-12-16): drafts are created at step 1's "Continuar" and autosaved 500 ms after each change
   (flushed on leaving); the save response never overwrites local state, so typing is not clobbered. `saveQuote`
   only accepts drafts. Each step file exports its body and its inspector. Details in `docs/cotizador.md`.

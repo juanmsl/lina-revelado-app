@@ -16,11 +16,12 @@ import { QuoteList, type QuoteRow, type QuoteSort, type StatusFilter } from './Q
 import { QuotesSidebar, type QuotesPlace } from './QuotesSidebar';
 import { RatesPage } from './RatesPage';
 import { SentPage } from './SentPage';
+import { DeleteServiceDialog, ServiceDialog, type SanityService } from './ServiceDialog';
 import { StudioPage } from './StudioPage';
 import { type PhotoOf } from './format';
 import { QuoteWizard } from './wizard/QuoteWizard';
 
-import type { Library, SavedPdf } from '../../../shared/api';
+import type { EditTarget, Library, SavedPdf } from '../../../shared/api';
 
 /** What the title bar needs to know: its search only works on the list. */
 export type QuotesMode = 'loading' | 'empty' | 'list' | 'rates' | 'studio' | 'wizard' | 'sent' | 'detail';
@@ -88,6 +89,8 @@ type Props = {
   active: boolean;
   /** Fotos' library: each reading updates the services, and it has their photos. */
   library: Library | null;
+  /** Saves in Sanity and updates the library: the services live there. */
+  onSave: (target: EditTarget) => Promise<void>;
   /** The title bar's search ("Buscar por cliente o número…"). */
   search: string;
   onMode: (mode: QuotesMode) => void;
@@ -101,11 +104,15 @@ type Props = {
  * Cotizar (the Cotizador, docs/cotizador.md): the list of quotes (01) or its first-time state (02), and Tarifas
  * (11). Quotes and rates live in quotes.json and rates.json on this computer (src/main/quotes.ts).
  */
-export const QuotesApp = ({ active, library, search, onMode, newRequest, openRequest }: Props) => {
+export const QuotesApp = ({ active, library, onSave, search, onMode, newRequest, openRequest }: Props) => {
   const [quotes, setQuotes] = useState<Array<QuoteView> | null>(null);
   const [rates, setRates] = useState<Rates | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [place, setPlace] = useState<QuotesPlace>({ kind: 'list', status: 'all', serviceId: null });
+  const [place, setPlace] = useState<QuotesPlace>({
+    kind: 'list',
+    status: 'all',
+    serviceId: null,
+  });
   const [sort, setSort] = useState<QuoteSort>('recent');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -121,6 +128,15 @@ export const QuotesApp = ({ active, library, search, onMode, newRequest, openReq
   const [actionError, setActionError] = useState<string | null>(null);
   const [studioDirty, setStudioDirty] = useState(false);
   const [leavingStudio, setLeavingStudio] = useState<QuotesPlace | null>(null);
+  // "Nuevo servicio" (`target` null) or "Editar servicio", and "Eliminar servicio".
+  const [editingService, setEditingService] = useState<{
+    target: SanityService | null;
+    name?: string;
+  } | null>(null);
+  const [deletingService, setDeletingService] = useState<{
+    target: SanityService;
+    id: string;
+  } | null>(null);
   const [emailing, setEmailing] = useState<QuoteView | null>(null);
 
   const load = useCallback(async () => {
@@ -149,17 +165,47 @@ export const QuotesApp = ({ active, library, search, onMode, newRequest, openReq
   const edited = useMemo(() => draft && withTemplates(offered, draft), [draft, offered]);
   const dirty = edited !== null && JSON.stringify(edited) !== JSON.stringify(offered);
 
+  /** A service as it is in Sanity, or null (it was deleted, or Sanity was not read yet). */
+  const sanityOf = (id: string): SanityService | null => {
+    const template = services.find(s => s.id === id);
+
+    if (!template?.categoryId) return null;
+
+    return (
+      library?.categories
+        .flatMap(category => category.services.map(service => ({ category, service })))
+        .find(
+          s =>
+            linkOf({
+              categoryId: s.category._id,
+              serviceKey: s.service.key,
+            }) === linkOf(template),
+        ) ?? null
+    );
+  };
+
   const photoOf: PhotoOf = id => {
-    const service = services.find(s => s.id === id);
-    const photoId = library?.categories
-      .flatMap(category => category.services.map(s => ({ ...s, categoryId: category._id })))
-      .find(s => service?.categoryId && linkOf({ ...s, serviceKey: s.key }) === linkOf(service))?.photoId;
+    const photoId = sanityOf(id)?.service.photoId;
 
     return library?.photos.find(photo => photo._id === photoId)?.previewUrl ?? null;
   };
 
+  /** One with quotes that is no longer in Sanity is made again, with its name. */
+  const editService = (id: string) => {
+    const target = sanityOf(id);
+
+    setEditingService({
+      target,
+      name: target ? undefined : services.find(s => s.id === id)?.name,
+    });
+  };
+
   const rows = useMemo<Array<QuoteRow>>(
-    () => (quotes ?? []).map(quote => ({ quote, price: quoteTotals(quote.groups, quote.pricing).price })),
+    () =>
+      (quotes ?? []).map(quote => ({
+        quote,
+        price: quoteTotals(quote.groups, quote.pricing).price,
+      })),
     [quotes],
   );
 
@@ -276,7 +322,12 @@ export const QuotesApp = ({ active, library, search, onMode, newRequest, openReq
   const showSent = (saved: SavedPdf) => {
     void load();
     setSelectedId(saved.quote.id);
-    go({ kind: 'sent', quoteId: saved.quote.id, path: saved.path, size: saved.size });
+    go({
+      kind: 'sent',
+      quoteId: saved.quote.id,
+      path: saved.path,
+      size: saved.size,
+    });
   };
 
   const whatsapp = (quote: QuoteView) => run(async () => showSent(await api.whatsappQuote(quote.id)));
@@ -431,6 +482,7 @@ export const QuotesApp = ({ active, library, search, onMode, newRequest, openReq
       <RatesPage
         services={edited}
         photoOf={photoOf}
+        onEditService={library ? editService : null}
         setServices={setDraft}
         selectedId={serviceId}
         setSelectedId={setServiceId}
@@ -487,9 +539,46 @@ export const QuotesApp = ({ active, library, search, onMode, newRequest, openReq
           services={services}
           place={placeQuote ? { kind: 'list', status: placeQuote.status, serviceId: null } : place}
           onPlace={go}
+          manage={
+            library && {
+              sanityOf,
+              onNew: () => setEditingService({ target: null }),
+              onEdit: editService,
+              onDelete: id => {
+                const target = sanityOf(id);
+
+                if (target) setDeletingService({ target, id });
+              },
+            }
+          }
         />
       )}
       {content}
+      {library && editingService && (
+        <ServiceDialog
+          library={library}
+          editing={editingService.target}
+          name={editingService.name}
+          onSave={onSave}
+          onClose={() => setEditingService(null)}
+        />
+      )}
+      {deletingService && (
+        <DeleteServiceDialog
+          target={deletingService.target}
+          quotes={rows.filter(row => row.quote.serviceId === deletingService.id).length}
+          onSave={async target => {
+            await onSave(target);
+
+            // Without quotes it leaves the sidebar too: nothing to filter by.
+            const { id } = deletingService;
+
+            if (list?.serviceId === id && !rows.some(row => row.quote.serviceId === id))
+              setPlace({ kind: 'list', status: 'all', serviceId: null });
+          }}
+          onClose={() => setDeletingService(null)}
+        />
+      )}
       <Dialog
         id='rates-unsaved'
         title='Tienes cambios sin guardar'

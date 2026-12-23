@@ -1,8 +1,9 @@
 import type { CategoryService, ChangeField } from './api';
 
 /**
- * The services of a category (Sanity `services`): the ones on are listed on linanieto.com (/servicios and /cotizar)
- * and in the Cotizador, in the order of the categories and of this list. One that is off keeps its data.
+ * The services of a category (Sanity `services`), managed from the Cotizador, which uses all of them. The ones on
+ * (`enabled`, "Mostrar en el portafolio") are also listed on linanieto.com (/servicios and /cotizar), in the order of
+ * the categories and of this list.
  */
 type StoredService = {
   _key: string;
@@ -37,26 +38,24 @@ export const servicesOf = ({ service, services }: StoredServices): Array<Categor
 /** Two titles that read the same. */
 const titleKey = (title: string) => title.trim().toLocaleLowerCase('es');
 
-/** Why these services cannot be saved, or null. `taken`: the titles of the other categories' services that are on. */
+/** Why these services cannot be saved, or null. `taken`: the titles of the services that are not in the list. */
 export const servicesError = (services: Array<CategoryService>, taken: Array<string> = []): string | null => {
   const used = new Set(taken.map(titleKey));
 
-  for (const [i, { enabled, title, description, photoId }] of services.entries()) {
-    const name = title.trim() ? `«${title.trim()}»` : `El servicio ${i + 1}`;
+  for (const { enabled, title, description, photoId } of services) {
+    const name = `«${title.trim()}»`;
+
+    if (!title.trim()) return 'Escribe el título del servicio.';
 
     if (title.trim().length > TITLE_MAX) return `${name}: el título puede tener hasta ${TITLE_MAX} letras.`;
 
-    if (!title.trim()) return `${name} necesita un título.`;
+    if (used.has(titleKey(title))) return `${name}: ya hay otro servicio con ese título.`;
 
-    if (!enabled) continue;
+    used.add(titleKey(title));
 
     const missing = [!description.trim() && 'una descripción', !photoId && 'una foto'].filter(Boolean);
 
-    if (missing.length) return `${name}: para activarlo falta ${missing.join(' y ')}.`;
-
-    if (used.has(titleKey(title))) return `${name}: ya hay otro servicio activo con ese título.`;
-
-    used.add(titleKey(title));
+    if (enabled && missing.length) return `${name}: para mostrarlo en el portafolio falta ${missing.join(' y ')}.`;
   }
 
   return null;
@@ -85,7 +84,7 @@ export const serviceChanges = (
   photoName: (id: string) => string,
 ): Array<ChangeField> => {
   const parts = ({ enabled, title, description, photoId }: CategoryService): Array<[string, string]> => [
-    ['Activo', enabled ? 'Sí' : 'No'],
+    ['En el portafolio', enabled ? 'Sí' : 'No'],
     ['Título', title || '—'],
     ['Descripción', description || '—'],
     ['Foto', photoId ? photoName(photoId) : '—'],
@@ -97,7 +96,14 @@ export const serviceChanges = (
   const lines = after.flatMap((service): Array<ChangeField> => {
     const old = was.get(service.key);
 
-    if (!old) return [{ label: label(service), before: null, after: service.enabled ? 'Nuevo' : 'Nuevo, inactivo' }];
+    if (!old)
+      return [
+        {
+          label: label(service),
+          before: null,
+          after: service.enabled ? 'Nuevo' : 'Nuevo, sin mostrar en el portafolio',
+        },
+      ];
 
     const next = parts(service);
 

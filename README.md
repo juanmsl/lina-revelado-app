@@ -104,7 +104,7 @@ src/
     watermark.ts  the LN watermark tile (the only implementation; the site no longer has one)
   preload/    window.revelado: the only bridge (contextIsolation and sandbox on)
   shared/     api.ts: types and IPC channels shared by both sides; quote-math.ts (the quote calculation, pure),
-              quotes.ts (quote types, statuses, numbering), quote-services.ts (links the services on in Sanity
+              quotes.ts (quote types, statuses, numbering), quote-services.ts (links the services in Sanity
               to their templates), quote-templates.ts (the built-in templates, Boda's among them),
               service.ts (the services of a category), facts.ts (the facts of a project),
               proposal.ts (what the proposal PDF says), shot.ts ("Datos de toma": validation, formats, changes)
@@ -163,9 +163,6 @@ The screens follow the Figma file:
   "Ver detalle".
   - **Ficha del proyecto** (inspector of a project): the facts its page shows ("Tipo", "Lugar"…), as free rows to add,
     remove and reorder. "Fotos" is read-only: the site counts it. "Nuevo proyecto" has an optional "Tipo".
-  - **Servicios** (inspector of a category): its list of services, each with a switch ("Activo"), a title, a description
-    and one of the category's photos. The ones on show on linanieto.com (/servicios and /cotizar) and in the
-    Cotizador. At least one must stay on.
   - **Selección múltiple:** the checkbox of each card, or ⌘/⇧-click. A bar at the bottom moves the selected photos
     to another project ("Mover a…") or uploads them ("Subir N a Cloudinary": asks for the file of each photo without
     one and regenerates the "Cambió" ones, after a confirmation, because it spends credits), or deletes them
@@ -256,12 +253,15 @@ The screens follow the Figma file:
   keeps), the payments (registered and deleted) and the activity with the coming reminder.
 - **Cotizador · Datos del PDF (12):** Lina's name, email, WhatsApp and Instagram in every PDF, the default theme, the
   next quote number, the folder for PDFs, the Resend connection and the WhatsApp message, with a preview.
-- **Cotizador · Tarifas (11):** the services on in Sanity (the inspector of each category gives their name and photo),
-  in alphabetical order, each with its rubros and concepts (add, remove, duplicate, reorder by dragging or from the "···" menu;
+- **Cotizador · servicios:** "+" next to "Por servicio" in the sidebar creates a service (title, category, photo,
+  description); the "···" of each one edits or deletes it. "Mostrar en el portafolio" also lists it on linanieto.com
+  (/servicios and /cotizar) after publishing; without it, it is only for quotes. They are saved in Sanity.
+- **Cotizador · Tarifas (11):** the services, in alphabetical order, with "Editar servicio", each with its
+  rubros and concepts (add, remove, duplicate, reorder by dragging or from the "···" menu;
   quantity, unit and value) and its defaults (imprevistos, margen, anticipo, redondeo, validez), with the base cost
   and the suggested price. "Guardar cambios" saves; leaving with unsaved changes asks first. Changes only apply to
   new quotes. "EN EL PDF" holds each service's introduction and conditions, and the ··· menu gives each rubro its
-  name and each concept its line in the PDF. A service turned off keeps its template (see `docs/cotizador.md`).
+  name and each concept its line in the PDF. A deleted service keeps its template (see `docs/cotizador.md`).
 - **Zoom de cuadrícula:** a slider in the filters row of 01 sizes the photo cards (pequeño, medio, grande; ⌘+ / ⌘−).
   It sets the width of each card, so the grid fits as many columns as the window allows; the choice is saved.
 - **04 · Configuración:** the accounts and checks (with a "Verificación" panel and the plan usage), the watermark

@@ -30,16 +30,16 @@ describe('the services of a category', () => {
     assert.deepEqual(servicesOf({ services: stored }), [portrait, { ...wedding, title: 'Boda' }]);
   });
 
-  test('need a title, and their description, photo and own title when they are on', () => {
+  test('need their own title, and a description and a photo to be on the site', () => {
     assert.equal(servicesError([portrait, wedding]), null);
-    assert.equal(servicesError([portrait, { ...wedding, title: '' }]), 'El servicio 2 necesita un título.');
+    assert.equal(servicesError([portrait, { ...wedding, title: '' }]), 'Escribe el título del servicio.');
     assert.equal(
       servicesError([{ ...wedding, description: '', photoId: null }]),
-      '«Boda»: para activarlo falta una descripción y una foto.',
+      '«Boda»: para mostrarlo en el portafolio falta una descripción y una foto.',
     );
     assert.equal(servicesError([{ ...wedding, enabled: false, description: '', photoId: null }]), null);
     assert.match(servicesError([wedding, { ...portrait, title: 'boda' }]) ?? '', /ya hay otro servicio/);
-    assert.match(servicesError([wedding], ['Boda']) ?? '', /ya hay otro servicio/);
+    assert.match(servicesError([{ ...wedding, enabled: false }], ['Boda']) ?? '', /ya hay otro servicio/);
     assert.throws(() => serviceDocuments([{ ...wedding, title: 'x'.repeat(61) }]), /hasta 60 letras/);
   });
 

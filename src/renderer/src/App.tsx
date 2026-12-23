@@ -413,6 +413,7 @@ export const App = () => {
             <QuotesApp
               active={part === 'quotes'}
               library={library}
+              onSave={save}
               search={quoteSearch}
               onMode={setQuotesMode}
               newRequest={newQuote}

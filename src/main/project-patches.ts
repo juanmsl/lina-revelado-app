@@ -112,7 +112,7 @@ export const deletionMutations = (
 
   if (offered.length) {
     throw new Error(
-      `${leaving.size === 1 ? 'Es' : 'Una de ellas es'} la foto del servicio de ${offered.join(' y ')}: elige otra en su categoría antes de eliminarla.`,
+      `${leaving.size === 1 ? 'Es' : 'Una de ellas es'} la foto del servicio de ${offered.join(' y ')}: elige otra en Cotizar (Editar servicio) antes de eliminarla.`,
     );
   }
 

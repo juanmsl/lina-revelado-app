@@ -131,7 +131,7 @@ export type Photo = {
   previewUrl: string | null;
 };
 
-/** A service of a category, on linanieto.com and in the Cotizador when `enabled`. `photoId` is a Sanity photo ID. */
+/** A service of a category: the Cotizador uses it, and linanieto.com shows it when `enabled`. `photoId` is a Sanity photo ID. */
 export type CategoryService = {
   /** Its `_key` in Sanity: it never changes, so its template in Tarifas stays with it. */
   key: string;

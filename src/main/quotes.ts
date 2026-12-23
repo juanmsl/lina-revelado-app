@@ -185,7 +185,7 @@ const readRates = async (): Promise<Rates> => {
 /** Tarifas. Written from the built-in services the first time it is read. */
 export const getRates = () => inTurn(readRates);
 
-/** Takes the services offered in Sanity, each time the library is read. */
+/** Takes the services of Sanity, each time the library is read. */
 export const syncRates = (categories: Array<ServiceCategory>) =>
   inTurn(async () => {
     const { services } = await readRates();
@@ -286,7 +286,7 @@ export const createQuote = async (serviceId: string | null): Promise<QuoteView> 
   const { services } = await getRates();
   const service = serviceId ? services.find(s => s.id === serviceId) : null;
 
-  if (serviceId && !service?.offered) throw new Error('Ese servicio ya no se ofrece en el portafolio.');
+  if (serviceId && !service?.offered) throw new Error('Ese servicio ya no existe: elige otro.');
 
   const file = await readQuotesFile();
   const now = new Date();

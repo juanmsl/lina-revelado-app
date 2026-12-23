@@ -19,9 +19,11 @@ import { Breadcrumb, Chip, InfoRow, InfoSection, PageTitle } from './parts';
 import { ServicePhoto } from './wizard/parts';
 
 type Props = {
-  /** The services offered in Sanity. */
+  /** The services in Sanity. */
   services: Array<ServiceRates>;
   photoOf: PhotoOf;
+  /** Opens "Editar servicio"; null until Sanity is read. */
+  onEditService: ((id: string) => void) | null;
   setServices: (services: Array<ServiceRates>) => void;
   selectedId: string;
   setSelectedId: (id: string) => void;
@@ -82,6 +84,7 @@ const DefaultSelect = ({
 export const RatesPage = ({
   services,
   photoOf,
+  onEditService,
   setServices,
   selectedId,
   setSelectedId,
@@ -150,10 +153,10 @@ export const RatesPage = ({
           </span>
         </div>
         <ServicePhoto url={photoOf(service.id)} className='h-30 w-full' />
-        {service.categoryId && (
-          <span className='font-code t-small text-smoke'>
-            El nombre y la foto se editan en Fotos, en los servicios de su categoría.
-          </span>
+        {onEditService && (
+          <Button color='primary' variant='outlined' size='small' fullWidth onClick={() => onEditService(service.id)}>
+            Editar servicio
+          </Button>
         )}
         <span className='eyebrow'>Valores por defecto</span>
         <div className='grid grid-cols-2 gap-x-2.5 gap-y-4'>
