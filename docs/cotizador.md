@@ -298,8 +298,8 @@ Revelado file is the one to build from.
 
 ## Services from Sanity (Juan, 2026-12-22)
 
-- The services are the ones on in Sanity (`services` of each category; a category can have several): name, photo and
-  order come from there, and Tarifas no longer renames, duplicates or deletes them. `src/shared/quote-services.ts`
+- The services are the ones on in Sanity (`services` of each category; a category can have several): name and photo
+  come from there, and Tarifas no longer renames, duplicates or deletes them. `src/shared/quote-services.ts`
   (tested) links each one to its template in `rates.json` by `categoryId` and `serviceKey`.
 - Each reading of the library updates `rates.json` (`syncRates`), so the last services stay when Sanity cannot be
   read. Until the first reading, or with none on in Sanity, the ones stored are used.
@@ -310,4 +310,6 @@ Revelado file is the one to build from.
 - A service that is not on, or was deleted, stays in `rates.json` with `offered: false`: it leaves the new-quote cards
   and Tarifas, and shows in the sidebar only while it has quotes, which keep working. Turning it on, or making it again
   with the same name, brings its template back. Boda is in this case until it is added to a category (Personas).
+- Every list of the Cotizador (new-quote cards, sidebar, Tarifas) shows them alphabetically (Juan, 2026-12-23), with
+  "En blanco" last. The site keeps the order of the categories (`byName`, only for showing: `rates.json` is not sorted).
 - The photo is the library's preview. Without one (no Cloudinary, offline, not offered) the box shows a muted icon.

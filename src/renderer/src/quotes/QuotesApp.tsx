@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LuPlus } from 'react-icons/lu';
 
 import { quoteTotals } from '../../../shared/quote-math';
-import { linkOf, withTemplates } from '../../../shared/quote-services';
+import { byName, linkOf, withTemplates } from '../../../shared/quote-services';
 import { clientName, type QuotePayment, type QuoteView, type Rates, type ServiceRates } from '../../../shared/quotes';
 import { api } from '../api';
 import { Dialog } from '../components/Dialog';
@@ -143,7 +143,7 @@ export const QuotesApp = ({ active, library, search, onMode, newRequest, openReq
   // A reminder was noted in the main process: its activity changed.
   useEffect(() => api.onQuotesChanged(() => void load()), [load]);
 
-  const services = useMemo(() => rates?.services ?? [], [rates]);
+  const services = useMemo(() => byName(rates?.services ?? []), [rates]);
   const offered = useMemo(() => services.filter(service => service.offered), [services]);
   // Only the templates are edited here: names and order may change under the draft.
   const edited = useMemo(() => draft && withTemplates(offered, draft), [draft, offered]);

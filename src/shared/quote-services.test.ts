@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { syncServices, withTemplates, type ServiceCategory } from './quote-services.ts';
+import { byName, syncServices, withTemplates, type ServiceCategory } from './quote-services.ts';
 import { DEFAULT_SERVICES } from './quote-templates.ts';
 
 const service = (key: string, title: string, enabled = true) => ({
@@ -91,5 +91,15 @@ describe('the services of the Cotizador', () => {
     assert.deepEqual(offered(off), [['retrato', 'Retrato y eventos']]);
     assert.deepEqual([on[0].id, on[0].name, on[0].intro], ['paisaje', 'Viajes', 'Hola']);
     assert.equal(syncServices(synced, [CATEGORIES[2]]), synced);
+  });
+
+  test('the lists show them by name, ignoring case and accents, without touching the stored order', () => {
+    const stored = ['Producto', 'Ámbar', 'boda', 'Arquitectura'].map(name => ({ ...DEFAULT_SERVICES[0], name }));
+
+    assert.deepEqual(
+      byName(stored).map(s => s.name),
+      ['Ámbar', 'Arquitectura', 'boda', 'Producto'],
+    );
+    assert.equal(stored[0].name, 'Producto');
   });
 });
