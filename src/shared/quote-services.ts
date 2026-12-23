@@ -1,14 +1,19 @@
 import { newService } from './quote-templates.ts';
+import { FIRST_KEY } from './service.ts';
 
 import type { Category } from './api';
 import type { ServiceRates } from './quotes';
 
 /**
- * The Cotizador's services are the categories offered as a service in Sanity (Revelado's "Ofrecer como servicio"):
- * they give the name, the photo and the order. Tarifas keeps the rest (concepts, defaults, PDF texts) on this
- * computer, linked by `categoryId`.
+ * The Cotizador's services are the ones on in Sanity (Revelado's inspector of each category): they give the name, the
+ * photo and the order. Tarifas keeps the rest (concepts, defaults, PDF texts) on this computer, linked by `categoryId`
+ * and `serviceKey`.
  */
-export type ServiceCategory = Pick<Category, '_id' | 'key' | 'label' | 'service'>;
+export type ServiceCategory = Pick<Category, '_id' | 'key' | 'label' | 'services'>;
+
+/** The service of Sanity a template is linked to. Links made when a category had only one have no key. */
+export const linkOf = ({ categoryId, serviceKey }: Pick<ServiceRates, 'categoryId' | 'serviceKey'>) =>
+  categoryId ? `${categoryId} ${serviceKey ?? FIRST_KEY}` : null;
 
 /** The built-in services (before they came from Sanity) that each category takes over, with their quotes. */
 const BUILT_IN: Record<string, string> = {
@@ -23,33 +28,58 @@ const BUILT_IN: Record<string, string> = {
 const nameKey = (name: string) =>
   name.trim().toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '').replace(/s$/, '');
 
+/** `id`, or `id` with a number when another template has it. */
+const freeId = (id: string, taken: Set<string>) => {
+  let candidate = id;
+
+  for (let n = 2; taken.has(candidate); n += 1) candidate = `${id}-${n}`;
+
+  return candidate;
+};
+
 /**
- * Tarifas with the services of Sanity: the offered ones first, in the order of the categories. A category takes its
- * own service, else one not linked yet (the built-in one, or one with its name), else a new empty one. The rest stay
- * stored with `offered: false`, so their templates and quotes are never lost. With no service in Sanity, nothing
- * changes.
+ * Tarifas with the services of Sanity: the ones on first, in their order there. Each takes its own template, else one
+ * that no service of Sanity has (the built-in one of its category, or one with its name, even if its service was
+ * deleted), else a new empty one. The rest stay stored with `offered: false`, so their templates and quotes are never
+ * lost. With no service on in Sanity, nothing changes.
  */
 export const syncServices = (stored: Array<ServiceRates>, categories: Array<ServiceCategory>): Array<ServiceRates> => {
-  const enabled = categories.filter(category => category.service.enabled);
+  const all = categories.flatMap(category =>
+    category.services.map(service => ({
+      category,
+      service,
+      link: { categoryId: category._id, serviceKey: service.key },
+    })),
+  );
+  const enabled = all.filter(({ service }) => service.enabled);
 
   if (!enabled.length) return stored;
 
-  const free = stored.filter(service => !service.categoryId);
+  const inSanity = new Set(all.map(({ link }) => linkOf(link)));
+  const free = stored.filter(service => !inSanity.has(linkOf(service)));
   const ids = new Set(stored.map(service => service.id));
 
-  const offered = enabled.map(category => {
-    const name = category.service.title.trim() || category.label;
-    const names = [name, category.label].map(nameKey);
-    const found =
-      stored.find(service => service.categoryId === category._id) ??
-      free.find(service => service.id === BUILT_IN[category.key]) ??
-      free.find(service => names.includes(nameKey(service.name)));
+  const offered = enabled.map(({ category, service, link }) => {
+    const first = service.key === FIRST_KEY;
+    const name = service.title.trim() || category.label;
+    const names = (first ? [name, category.label] : [name]).map(nameKey);
+    const own = stored.find(s => linkOf(s) === linkOf(link));
+    const adopted =
+      own ??
+      free.find(s => first && !s.categoryId && s.id === BUILT_IN[category.key]) ??
+      free.find(s => names.includes(nameKey(s.name)));
 
-    if (found && free.includes(found)) free.splice(free.indexOf(found), 1);
+    if (adopted) {
+      if (!own) free.splice(free.indexOf(adopted), 1);
 
-    const service = found ?? newService(ids.has(category.key) ? category._id : category.key, name);
+      return { ...adopted, name, ...link, offered: true };
+    }
 
-    return { ...service, name, categoryId: category._id, offered: true };
+    const id = freeId(first ? category.key : `${category.key}-${service.key}`, ids);
+
+    ids.add(id);
+
+    return { ...newService(id, name), ...link };
   });
   const taken = new Set(offered.map(service => service.id));
 

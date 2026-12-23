@@ -119,6 +119,7 @@ const cleanService = (service: ServiceRates): ServiceRates => ({
   id: text(service.id, 80),
   name: text(service.name, 60),
   ...(service.categoryId ? { categoryId: text(service.categoryId, 200) } : {}),
+  ...(service.serviceKey ? { serviceKey: text(service.serviceKey, 80) } : {}),
   offered: service.offered !== false,
   groups: cleanGroups(service.groups),
   defaults: cleanDefaults(service.defaults),

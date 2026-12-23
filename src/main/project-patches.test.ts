@@ -106,12 +106,19 @@ describe('deleting several photos', () => {
       _type: 'category',
       _rev: 'r2',
       label: 'Paisaje',
-      service: { enabled, photo: 'x' },
+      services: [
+        { _key: 's1', enabled, title: 'Viajes', photo: 'x' },
+        { _key: 's2', enabled: true, title: 'Otro', photo: 'y' },
+      ],
     });
+    const old: Referrer = { _id: 'category-b', _type: 'category', _rev: 'r3', service: { enabled: false, photo: 'x' } };
 
-    assert.throws(() => deletionMutations(['x'], [category(true)], {}), /servicio de Paisaje/);
+    assert.throws(() => deletionMutations(['x'], [category(true)], {}), /servicio de Viajes \(Paisaje\)/);
+    assert.deepEqual(deletionMutations(['x'], [old], {})[0], {
+      patch: { id: 'category-b', ifRevisionID: 'r3', unset: ['service.photo'] },
+    });
     assert.deepEqual(deletionMutations(['x'], [category(false)], {}), [
-      { patch: { id: 'category-a', ifRevisionID: 'r2', unset: ['service.photo'] } },
+      { patch: { id: 'category-a', ifRevisionID: 'r2', unset: ['services[_key=="s1"].photo'] } },
       { delete: { id: 'x' } },
     ]);
   });

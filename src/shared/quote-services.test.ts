@@ -4,11 +4,18 @@ import { describe, test } from 'node:test';
 import { syncServices, withTemplates, type ServiceCategory } from './quote-services.ts';
 import { DEFAULT_SERVICES } from './quote-templates.ts';
 
+const service = (key: string, title: string, enabled = true) => ({
+  key,
+  enabled,
+  title,
+  description: 'x',
+  photoId: 'photo-x',
+});
 const category = (key: string, label: string, title: string, enabled = true): ServiceCategory => ({
   _id: `category-${key}`,
   key,
   label,
-  service: { enabled, title, description: 'x', photoId: 'photo-x' },
+  services: [service('main', title, enabled)],
 });
 const CATEGORIES = [
   category('landscape', 'Paisaje', 'Paisaje y naturaleza'),
@@ -48,6 +55,28 @@ describe('the services of the Cotizador', () => {
       ['macro', 'Macro'],
     ]);
     assert.deepEqual(synced[1].groups, []);
+  });
+
+  test('a category can have several, and each keeps its own template', () => {
+    const people = CATEGORIES[1];
+    const before = syncServices(DEFAULT_SERVICES, CATEGORIES).map(({ serviceKey: _key, ...s }) => s);
+    const both = { ...people, services: [...people.services, service('w1', 'Boda'), service('n1', 'Niños')] };
+    const synced = syncServices(before, [both]);
+
+    assert.deepEqual(offered(synced), [
+      ['retrato', 'Retrato y eventos'],
+      ['boda', 'Boda'],
+      ['people-n1', 'Niños'],
+    ]);
+    assert.deepEqual(synced[1].groups, DEFAULT_SERVICES[0].groups);
+
+    // Deleted in Sanity and made again later: its template comes back.
+    const again = { ...people, services: [...people.services, service('w2', 'Bodas')] };
+
+    assert.deepEqual(offered(syncServices(syncServices(synced, [people]), [again])), [
+      ['retrato', 'Retrato y eventos'],
+      ['boda', 'Bodas'],
+    ]);
   });
 
   test('renaming or turning off a service keeps its template; none on changes nothing', () => {

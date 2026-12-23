@@ -3,11 +3,11 @@ import { cn } from 'polpo/helpers';
 import { useState, type ReactNode } from 'react';
 import { LuDroplet, LuFileUp, LuLayers, LuLock, LuMaximize2, LuTrash2, LuX } from 'react-icons/lu';
 
+import { CategoryServices } from './CategoryServices';
 import { EditForm, required } from './EditForm';
 import { PhotoForm } from './PhotoForm';
 import { PhotoPlace } from './PhotoPlace';
 import { ProjectFacts } from './ProjectFacts';
-import { ServiceFields } from './ServiceFields';
 import { ShotFacts } from './ShotFacts';
 import { StatusBadge } from './StatusBadge';
 import { WATERMARK_NOTE, WatermarkChoice } from './WatermarkChoice';
@@ -247,7 +247,7 @@ const CategoryInspector = ({ category, library, onSave }: { category: Category; 
         title: category.title,
         voice: category.voice,
         intro: category.intro ?? '',
-        service: category.service,
+        services: category.services,
       }}
       onSubmit={patch => onSave({ type: 'category', id: category._id, patch })}
     >
@@ -257,7 +257,7 @@ const CategoryInspector = ({ category, library, onSave }: { category: Category; 
         <Input.Controller name='voice' label='Segunda voz' rules={required} />
       </div>
       <Textarea.Controller name='intro' label='Introducción (opcional)' rows={3} />
-      <ServiceFields category={category} library={library} />
+      <CategoryServices category={category} library={library} />
     </EditForm>
     <Section title='En el sitio'>
       <Fact label='Dirección' value={`/categorias/${category.slug}`} />
@@ -317,8 +317,8 @@ export const Inspector = ({
     />
   ) : category ? (
     <CategoryInspector
-      // The service is saved whole too.
-      key={`${category._id} ${JSON.stringify(category.service)}`}
+      // The services are saved whole too.
+      key={`${category._id} ${JSON.stringify(category.services)}`}
       category={category}
       library={library}
       onSave={onSave}

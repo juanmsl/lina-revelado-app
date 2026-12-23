@@ -4,6 +4,8 @@
  */
 export type Row = { _key: string; refs?: Array<string> | null };
 
+type ServiceRef = { enabled?: boolean | null; title?: string | null; photo?: string | null };
+
 export type Referrer = {
   _id: string;
   _type: string;
@@ -13,14 +15,16 @@ export type Referrer = {
   blueToColor?: string | null;
   gallery?: Array<Row> | null;
   preview?: Array<Row> | null;
-  /** Categories: the photo of their service on the site. */
+  /** Categories: their services, each with its photo (`service`: the only one they had before the list). */
   label?: string;
-  service?: { enabled?: boolean | null; photo?: string | null } | null;
+  service?: ServiceRef | null;
+  services?: Array<ServiceRef & { _key: string }> | null;
 };
 
-/** The fields of a project, or of a category (its service), that can point to a photo. */
+/** The fields of a project, or of a category (its services), that can point to a photo. */
 export const PROJECT_REFS = `_id, _type, _rev, title, label,
-  "service": service{ enabled, "photo": photo._ref },
+  "service": service{ enabled, title, "photo": photo._ref },
+  "services": services[]{ _key, enabled, title, "photo": photo._ref },
   "cover": cover._ref,
   "blueToColor": blueToColor._ref,
   "gallery": gallery[]{ _key, "refs": photos[]._ref },
@@ -82,9 +86,9 @@ export const patchWithout = (project: Referrer, photoIds: Array<string>, newCove
 
 /**
  * Everything Sanity has to do to delete photos, as one transaction: one patch per project that uses any of them, then
- * the deletes. A category whose service is off just loses its photo. Throws, before anything is written, when a service on the site or another
- * document uses one of the photos, when a project would
- * be left without photos (the site's build fails on a project without cover) or when a new cover is missing.
+ * the deletes. A service that is off just loses its photo. Throws, before anything is written, when a service on the
+ * site or another document uses one of the photos, when a project would be left without photos (the site's build
+ * fails on a project without cover) or when a new cover is missing.
  */
 export const deletionMutations = (
   photoIds: Array<string>,
@@ -92,8 +96,19 @@ export const deletionMutations = (
   newCovers: Record<string, string>,
 ) => {
   const leaving = new Set(photoIds);
-  const categories = referrers.filter(r => r._type === 'category' && r.service?.photo && leaving.has(r.service.photo));
-  const offered = categories.filter(c => c.service?.enabled).map(c => c.label ?? c._id);
+  const categories = referrers
+    .filter(r => r._type === 'category')
+    .map(category => ({
+      category,
+      services: [
+        ...(category.service ? [{ ...category.service, path: 'service.photo' }] : []),
+        ...(category.services ?? []).map(s => ({ ...s, path: `services[_key=="${s._key}"].photo` })),
+      ].filter(s => s.photo && leaving.has(s.photo)),
+    }))
+    .filter(({ services }) => services.length);
+  const offered = categories.flatMap(({ category, services }) =>
+    services.filter(s => s.enabled).map(s => `${s.title ?? 'un servicio'} (${category.label ?? category._id})`),
+  );
 
   if (offered.length) {
     throw new Error(
@@ -101,7 +116,9 @@ export const deletionMutations = (
     );
   }
 
-  const others = referrers.filter(r => r._type !== 'project' && !categories.includes(r) && !leaving.has(r._id));
+  const others = referrers.filter(
+    r => r._type !== 'project' && !categories.some(c => c.category === r) && !leaving.has(r._id),
+  );
 
   if (others.length) {
     const names = others.map(o => o._id).join(', ');
@@ -120,7 +137,9 @@ export const deletionMutations = (
 
   return [
     ...projects.map(project => patchWithout(project, photoIds, newCovers[project._id])),
-    ...categories.map(c => ({ patch: { id: c._id, ifRevisionID: c._rev, unset: ['service.photo'] } })),
+    ...categories.map(({ category, services }) => ({
+      patch: { id: category._id, ifRevisionID: category._rev, unset: services.map(s => s.path) },
+    })),
     ...photoIds.map(id => ({ delete: { id } })),
   ];
 };
