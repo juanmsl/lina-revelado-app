@@ -17,12 +17,13 @@ the content of https://linanieto.com, whose repo is `lina-nieto` (github.com/jua
 
 ## Status (December 2026)
 
-- Remote: github.com/juanmsl/Lina-Photography-App. `main` has every screen (01–06) matching the Figma file, uploads,
+- Remote: github.com/juanmsl/lina-revelado-app. `main` has every screen (01–06) matching the Figma file, uploads,
   versions, watermark, publishing with its review dialog, packaging, deleting and moving photos, gallery order,
   EXIF on import, multi-select, new projects and categories, the "Cambió" state, the unpublished-changes count,
   automatic updates, the light theme and the photo detail page (PRs #1–#27).
 - Latest release: v0.4.0 (2026-12-10, signed and notarized, electron-updater). Everything merged after it (the app
-  rail, the grid zoom and the whole Cotizador, #36–#40) ships in the next release.
+  rail, the grid zoom, the whole Cotizador, the shot data, deleting several photos, the project facts and the
+  services of each category, #36–#51) ships in the next release.
 - Tried for real (2026-12-07, macOS, real accounts): settings, checks, library, editing, import, upload to a
   project, versions, unsigned package, deleting a photo (a test photo that was Macro's cover), moving a photo
   between projects and reordering a gallery (both projects came back identical).
@@ -480,8 +481,9 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
     the menu items only show the shortcut. The slider is Polpo's `Slider`, restyled in index.css (`.grid-zoom`).
 - Cotizador data (stage 2, 2026-12-16; details in `docs/cotizador.md` → Built decisions): local `quotes.json` and
   `rates.json` (main process `src/main/quotes.ts`, validated, atomic); numbers `<year>-<NNN>` from a never-reused
-  per-year counter; Vencido computed on read (only Enviado, from `sentAt`); 7 services, Boda with the example
-  template; client = list of people; the math in `src/shared/quote-math.ts` with `node --test` tests (`pnpm test`,
+  per-year counter; Vencido computed on read (only Enviado, from `sentAt`); 7 built-in templates (since 2026-12-22 the
+  services come from Sanity, see Cotizador services), Boda with the example one; client = list of
+  people; the math in `src/shared/quote-math.ts` with `node --test` tests (`pnpm test`,
   also in CI). Polpo gotchas found: Button has no `ghost` variant; `Input`/`InputNumber` put `className` on the
   `<input>`, so wrap them to style the field; Menu needs `backdrop='transparent'` to avoid blurring the page.
 - Cotizador services (2026-12-22): they are the services on in Sanity, with their photo on the cards;

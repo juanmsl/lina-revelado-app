@@ -104,8 +104,9 @@ src/
     watermark.ts  the LN watermark tile (the only implementation; the site no longer has one)
   preload/    window.revelado: the only bridge (contextIsolation and sandbox on)
   shared/     api.ts: types and IPC channels shared by both sides; quote-math.ts (the quote calculation, pure),
-              quotes.ts (quote types, statuses, numbering), quote-services.ts (the services offered in Sanity),
-              quote-templates.ts (the built-in services, Boda's template),
+              quotes.ts (quote types, statuses, numbering), quote-services.ts (links the services on in Sanity
+              to their templates), quote-templates.ts (the built-in templates, Boda's among them),
+              service.ts (the services of a category), facts.ts (the facts of a project),
               proposal.ts (what the proposal PDF says), shot.ts ("Datos de toma": validation, formats, changes)
   renderer/   the interface (index.html with a strict CSP)
     src/pages      LibraryPage (01), PhotoDetailPage (02), InboxPage (03), SettingsPage (04)
@@ -143,7 +144,8 @@ Storage"), and saved in `~/Library/Application Support/lina-revelado-app/secrets
 name and the last digits of the API key.
 
 The Cotizador keeps its data in the same folder: `rates.json` (services, their rubros and concepts, defaults;
-created with the 7 services the first time) and `quotes.json` (the quotes and the per-year number counter). Both
+created with 7 built-in templates, then linked to the services in Sanity each time the library is read)
+and `quotes.json` (the quotes and the per-year number counter). Both
 stay on this Mac: quotes are private business data and never go to Sanity.
 
 ## What it does
