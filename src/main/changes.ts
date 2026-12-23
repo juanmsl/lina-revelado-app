@@ -1,3 +1,4 @@
+import { factChanges } from '../shared/facts';
 import { cameraChange, positionText } from '../shared/shot';
 
 import { regeneratePhoto } from './cloudinary';
@@ -6,7 +7,7 @@ import { mutate, query } from './sanity';
 import { markChanged, markUnpublished, readPlain, unmarkUnpublished } from './settings';
 import { dropSnapshots, readSnapshots, setSnapshots, type Doc, type Snapshot } from './snapshots';
 
-import type { Change, ChangeField, ChangeKind, DiscardResult, PublishReview, ShotData } from '../shared/api';
+import type { Change, ChangeField, ChangeKind, DiscardResult, Fact, PublishReview, ShotData } from '../shared/api';
 
 /**
  * 06 · Publicar — revisar cambios: what changed in Sanity since the last publication, field by field, and
@@ -78,15 +79,22 @@ const shorten = (text: string, max = 90) => (text.length > max ? `${text.slice(0
 const rowRefs = (rows: unknown) =>
   ((rows as Array<Row> | undefined) ?? []).flatMap(row => (row.photos ?? []).map(p => p._ref ?? ''));
 
-/** Content fields of a document, without system fields; rows reduced to their photo order (row keys change). */
+/** A project's facts without their Sanity keys. */
+const factsOf = (facts: unknown) =>
+  ((facts as Array<Fact> | null | undefined) ?? []).map(({ label, value }) => ({ label, value }));
+
+/**
+ * Content fields of a document, without system fields; rows reduced to their photo order (row keys change), and no
+ * facts the same as an empty list.
+ */
 const content = (doc: Doc | null) =>
   Object.fromEntries(
     Object.entries(doc ?? {})
-      .filter(([name]) => !IGNORED.has(name))
+      .filter(([name, value]) => !IGNORED.has(name) && !(name === 'facts' && !factsOf(value).length))
       .map(([name, value]) =>
         name === 'gallery' || name === 'preview'
           ? [name, { refs: rowRefs(value), sizes: ((value as Array<Row>) ?? []).map(r => r.photos?.length ?? 0) }]
-          : [name, value],
+          : [name, name === 'facts' ? factsOf(value) : value],
       ),
   );
 
@@ -163,6 +171,12 @@ const fieldsOf = (type: string, before: Doc, after: Doc, names: Names): Array<Ch
 
     if (name === 'gallery' || name === 'preview') {
       fields.push({ label, before: null, after: rowsSummary(names, before[name], after[name]) });
+
+      continue;
+    }
+
+    if (name === 'facts') {
+      fields.push(...factChanges(factsOf(before.facts), factsOf(after.facts)));
 
       continue;
     }

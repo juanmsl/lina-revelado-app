@@ -437,6 +437,12 @@ textarea {
     color: var(--color-smoke);
   }
 
+  /* Ficha del proyecto: the label small over its value, like the site's fact sheet. */
+  .project-fact .form-field:first-child input {
+    font-size: var(--text-small);
+    color: var(--color-ash);
+  }
+
   .cost-unit input {
     font-size: 0.75rem;
     color: var(--color-ash);

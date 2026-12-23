@@ -1,8 +1,20 @@
+import { factDocuments } from '../shared/facts';
+
 import { configure, photoPublicId, signedUrl, uploadedPhotoIds } from './cloudinary';
 import { patch, query } from './sanity';
 import { markChanged, readPlain } from './settings';
 
-import type { Category, EditTarget, Library, Photo, PhotoPatch, PhotoRow, Project, ShotData } from '../shared/api';
+import type {
+  Category,
+  EditTarget,
+  Fact,
+  Library,
+  Photo,
+  PhotoPatch,
+  PhotoRow,
+  Project,
+  ShotData,
+} from '../shared/api';
 
 /**
  * The library: categories, projects and photos from Sanity, plus whether each
@@ -16,6 +28,7 @@ const LIBRARY_QUERY = `{
   },
   "projects": *[_type == "project"] | order(order asc) {
     _id, "slug": slug.current, order, "categoryId": category._ref, title, subtitle, summary,
+    "facts": facts[label != "Fotos"]{ label, value },
     "coverKey": cover->key,
     "gallery": gallery[]{ _key, "keys": photos[]->key },
     "preview": preview[]{ _key, "keys": photos[]->key },
@@ -30,7 +43,8 @@ const LIBRARY_QUERY = `{
 
 type RawRow = { _key: string; keys?: Array<string | null> | null };
 
-type RawProject = Omit<Project, 'photoKeys' | 'gallery' | 'preview' | 'blueToColorKey'> & {
+type RawProject = Omit<Project, 'photoKeys' | 'facts' | 'gallery' | 'preview' | 'blueToColorKey'> & {
+  facts?: Array<Partial<Record<keyof Fact, string | null>>> | null;
   gallery?: Array<RawRow> | null;
   preview?: Array<RawRow> | null;
   blueToColorKey?: string | null;
@@ -91,6 +105,7 @@ export const loadLibrary = async (): Promise<Library> => {
     categories: raw.categories.map(clean),
     projects: raw.projects.map(p => ({
       ...clean(p),
+      facts: (p.facts ?? []).map(f => ({ label: f.label ?? '', value: f.value ?? '' })),
       coverKey: p.coverKey ?? null,
       gallery: rowsOf(p.gallery),
       preview: rowsOf(p.preview),
@@ -128,11 +143,12 @@ const originalShot = async (id: string, changes: PhotoPatch): Promise<{ shotOrig
 /** Saves one edit in Sanity and reads the library again. */
 export const edit = async (target: EditTarget) => {
   if (target.type === 'project') {
-    const { categoryId, ...fields } = target.patch;
+    const { categoryId, facts, ...fields } = target.patch;
 
     await patch(target.id, {
       ...fields,
       ...(categoryId ? { category: { _type: 'reference', _ref: categoryId } } : {}),
+      ...(facts ? { facts: factDocuments(facts) } : {}),
     });
   } else {
     await patch(target.id, target.patch, target.type === 'photo' ? await originalShot(target.id, target.patch) : {});
