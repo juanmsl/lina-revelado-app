@@ -1,7 +1,9 @@
-import type { ComponentType, SVGProps } from 'react';
+import type { ComponentProps, ComponentType, SVGProps } from 'react';
 
 import { cn } from 'polpo/helpers';
-import { LuImage, LuSettings } from 'react-icons/lu';
+import { LuImage, LuMoon, LuSettings, LuSun } from 'react-icons/lu';
+
+import { toggleTheme, useTheme } from '../../theme';
 
 import { QuoteIcon } from './QuoteIcon';
 
@@ -21,31 +23,59 @@ const TOP: Array<Item> = [
 
 const SETTINGS: Item = { part: 'settings', label: 'Ajustes', shortcut: '⌘,', icon: LuSettings };
 
-const RailButton = ({ item, active, onSelect }: { item: Item; active: boolean; onSelect: Props['onSelect'] }) => {
-  const Icon = item.icon;
+type RailButtonProps = Omit<ComponentProps<'button'>, 'className' | 'children' | 'type'> & {
+  icon: Item['icon'];
+  label: string;
+  active?: boolean;
+};
+
+const RailButton = ({ icon: Icon, label, active = false, ...props }: RailButtonProps) => (
+  <button
+    type='button'
+    className={cn(
+      'flex w-12 flex-col items-center gap-1 rounded-lg pt-2 pb-1.5 transition-colors',
+      active ? 'bg-raised' : 'hover:bg-raised/60',
+    )}
+    {...props}
+  >
+    <Icon className={cn('size-[1.125rem]', active ? 'text-gold' : 'text-smoke')} />
+    <span className={cn('font-code text-[0.5625rem] font-medium', active ? 'text-foreground' : 'text-smoke')}>
+      {label}
+    </span>
+  </button>
+);
+
+const PartButton = ({ item, active, onSelect }: { item: Item; active: boolean; onSelect: Props['onSelect'] }) => (
+  <RailButton
+    icon={item.icon}
+    label={item.label}
+    active={active}
+    onClick={() => onSelect(item.part)}
+    aria-current={active ? 'page' : undefined}
+    title={`${item.label} (${item.shortcut})`}
+  />
+);
+
+/** Figma "Cambiar tema": the sun turns the light on, the moon turns it off. */
+const ThemeButton = () => {
+  const light = useTheme() === 'light';
+  const label = light ? 'Apagar la luz' : 'Encender la luz';
 
   return (
-    <button
-      type='button'
-      onClick={() => onSelect(item.part)}
-      aria-current={active ? 'page' : undefined}
-      title={`${item.label} (${item.shortcut})`}
-      className={cn(
-        'flex w-12 flex-col items-center gap-1 rounded-lg pt-2 pb-1.5 transition-colors',
-        active ? 'bg-raised' : 'hover:bg-raised/60',
-      )}
-    >
-      <Icon className={cn('size-[1.125rem]', active ? 'text-gold' : 'text-smoke')} />
-      <span className={cn('font-code text-[0.5625rem] font-medium', active ? 'text-foreground' : 'text-smoke')}>
-        {item.label}
-      </span>
-    </button>
+    <RailButton
+      icon={light ? LuMoon : LuSun}
+      label='Luz'
+      onClick={() => void toggleTheme()}
+      aria-label={label}
+      aria-pressed={light}
+      title={label}
+    />
   );
 };
 
 /**
  * Figma "Riel de apps": the 60 px column at the far left that switches between Fotos (Revelado) and Cotizar (the
- * Cotizador), with the global Ajustes at the bottom.
+ * Cotizador), with the light switch and the global Ajustes at the bottom.
  */
 export const AppRail = ({ active, onSelect }: Props) => (
   <nav
@@ -53,9 +83,10 @@ export const AppRail = ({ active, onSelect }: Props) => (
     className='flex w-15 shrink-0 flex-col items-center gap-1.5 border-r border-border bg-background py-3.5'
   >
     {TOP.map(item => (
-      <RailButton key={item.part} item={item} active={active === item.part} onSelect={onSelect} />
+      <PartButton key={item.part} item={item} active={active === item.part} onSelect={onSelect} />
     ))}
     <div className='flex-1' />
-    <RailButton item={SETTINGS} active={active === 'settings'} onSelect={onSelect} />
+    <ThemeButton />
+    <PartButton item={SETTINGS} active={active === 'settings'} onSelect={onSelect} />
   </nav>
 );
