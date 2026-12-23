@@ -86,6 +86,10 @@ export const syncServices = (stored: Array<ServiceRates>, categories: Array<Serv
   return [...offered, ...stored.filter(s => !taken.has(s.id)).map(s => ({ ...s, offered: false }))];
 };
 
+/** The services as every list of the Cotizador shows them: by name, not in the site's order. */
+export const byName = (services: Array<ServiceRates>): Array<ServiceRates> =>
+  [...services].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base', numeric: true }));
+
 /** What Tarifas edits of a service; the rest comes from Sanity. */
 export const templateOf = ({ groups, defaults, intro, conditions }: ServiceRates) => ({
   groups,

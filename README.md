@@ -256,8 +256,8 @@ The screens follow the Figma file:
   keeps), the payments (registered and deleted) and the activity with the coming reminder.
 - **Cotizador · Datos del PDF (12):** Lina's name, email, WhatsApp and Instagram in every PDF, the default theme, the
   next quote number, the folder for PDFs, the Resend connection and the WhatsApp message, with a preview.
-- **Cotizador · Tarifas (11):** the services on in Sanity (the inspector of each category gives their name, photo
-  and order), each with its rubros and concepts (add, remove, duplicate, reorder by dragging or from the "···" menu;
+- **Cotizador · Tarifas (11):** the services on in Sanity (the inspector of each category gives their name and photo),
+  in alphabetical order, each with its rubros and concepts (add, remove, duplicate, reorder by dragging or from the "···" menu;
   quantity, unit and value) and its defaults (imprevistos, margen, anticipo, redondeo, validez), with the base cost
   and the suggested price. "Guardar cambios" saves; leaving with unsaved changes asks first. Changes only apply to
   new quotes. "EN EL PDF" holds each service's introduction and conditions, and the ··· menu gives each rubro its
