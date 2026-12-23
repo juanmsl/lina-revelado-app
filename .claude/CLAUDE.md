@@ -228,6 +228,11 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
   inspector edits Sanity's `facts` as free rows (label and value; add, remove, reorder), and "Nuevo proyecto" asks
   for an optional "Tipo". "Fotos" is never stored: the site counts it, so the row is read-only and the label is
   refused, as are repeated labels and empty rows. In 06 each fact is its own line ("Ficha · Tipo").
+- Category services (2026-12-22, `shared/service.ts`, `components/ServiceFields.tsx`; no Figma frame): the category
+  inspector has "Ofrecer como servicio" and, when it is on, a title, a description and one of the category's photos,
+  all required. Sanity: the category's `service: { enabled, title, description, photo }`; off keeps the rest. The
+  site lists them on /servicios in category order and its build needs at least one, so the last one cannot be turned
+  off. The photo of a service that is on cannot be deleted; one that is off loses it. Not yet saved with real data.
 - Publishing stays manual: only "Publicar" signs the URLs and calls the Deploy Hook. Every Sanity write outside
   publishing records the document ID in settings.json `unpublished`, and the button turns gold with
   "Publicar · N cambios". A successful deploy clears the IDs that were pending when it started.

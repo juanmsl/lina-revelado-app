@@ -7,6 +7,7 @@ import { EditForm, required } from './EditForm';
 import { PhotoForm } from './PhotoForm';
 import { PhotoPlace } from './PhotoPlace';
 import { ProjectFacts } from './ProjectFacts';
+import { ServiceFields } from './ServiceFields';
 import { ShotFacts } from './ShotFacts';
 import { StatusBadge } from './StatusBadge';
 import { WATERMARK_NOTE, WatermarkChoice } from './WatermarkChoice';
@@ -235,7 +236,7 @@ const ProjectInspector = ({ project, library, onSave }: { project: Project; libr
   );
 };
 
-const CategoryInspector = ({ category, onSave }: { category: Category; onSave: Save }) => (
+const CategoryInspector = ({ category, library, onSave }: { category: Category; library: Library; onSave: Save }) => (
   <>
     <Typography variant='header3' noPadding className='font-title font-extrabold'>
       Categoría
@@ -246,6 +247,7 @@ const CategoryInspector = ({ category, onSave }: { category: Category; onSave: S
         title: category.title,
         voice: category.voice,
         intro: category.intro ?? '',
+        service: category.service,
       }}
       onSubmit={patch => onSave({ type: 'category', id: category._id, patch })}
     >
@@ -255,6 +257,7 @@ const CategoryInspector = ({ category, onSave }: { category: Category; onSave: S
         <Input.Controller name='voice' label='Segunda voz' rules={required} />
       </div>
       <Textarea.Controller name='intro' label='Introducción (opcional)' rows={3} />
+      <ServiceFields category={category} library={library} />
     </EditForm>
     <Section title='En el sitio'>
       <Fact label='Dirección' value={`/categorias/${category.slug}`} />
@@ -313,7 +316,13 @@ export const Inspector = ({
       onSave={onSave}
     />
   ) : category ? (
-    <CategoryInspector key={category._id} category={category} onSave={onSave} />
+    <CategoryInspector
+      // The service is saved whole too.
+      key={`${category._id} ${JSON.stringify(category.service)}`}
+      category={category}
+      library={library}
+      onSave={onSave}
+    />
   ) : (
     <Typography variant='label' className='text-smoke'>
       Elige una foto para ver y editar sus datos.

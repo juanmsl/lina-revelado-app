@@ -100,6 +100,22 @@ describe('deleting several photos', () => {
     assert.throws(() => deletionMutations(['b'], [page], {}), /\(home\): no se eliminó\./);
   });
 
+  test('refuses the photo of a service on the site, and takes it out of one that is off', () => {
+    const category = (enabled: boolean): Referrer => ({
+      _id: 'category-a',
+      _type: 'category',
+      _rev: 'r2',
+      label: 'Paisaje',
+      service: { enabled, photo: 'x' },
+    });
+
+    assert.throws(() => deletionMutations(['x'], [category(true)], {}), /servicio de Paisaje/);
+    assert.deepEqual(deletionMutations(['x'], [category(false)], {}), [
+      { patch: { id: 'category-a', ifRevisionID: 'r2', unset: ['service.photo'] } },
+      { delete: { id: 'x' } },
+    ]);
+  });
+
   test('photos in no project are only deleted', () => {
     assert.deepEqual(deletionMutations(['x'], [], {}), [{ delete: { id: 'x' } }]);
   });

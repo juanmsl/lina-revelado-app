@@ -131,6 +131,9 @@ export type Photo = {
   previewUrl: string | null;
 };
 
+/** How a category shows on linanieto.com/servicios, when `enabled`. `photoId` is a Sanity photo ID. */
+export type CategoryService = { enabled: boolean; title: string; description: string; photoId: string | null };
+
 export type Category = {
   _id: string;
   key: string;
@@ -139,6 +142,7 @@ export type Category = {
   title: string;
   voice: string;
   intro?: string;
+  service: CategoryService;
   order: number;
 };
 
@@ -184,7 +188,7 @@ export type Library = {
 export type PhotoPatch = Partial<Pick<Photo, 'title' | 'description' | 'region' | 'watermark' | 'provisional'>> &
   ShotPatch;
 export type ProjectPatch = Partial<Pick<Project, 'title' | 'subtitle' | 'summary' | 'categoryId' | 'facts'>>;
-export type CategoryPatch = Partial<Pick<Category, 'label' | 'title' | 'voice' | 'intro'>>;
+export type CategoryPatch = Partial<Pick<Category, 'label' | 'title' | 'voice' | 'intro' | 'service'>>;
 
 export type EditTarget =
   | { type: 'photo'; id: string; patch: PhotoPatch }

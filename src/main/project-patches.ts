@@ -13,10 +13,14 @@ export type Referrer = {
   blueToColor?: string | null;
   gallery?: Array<Row> | null;
   preview?: Array<Row> | null;
+  /** Categories: the photo of their service on the site. */
+  label?: string;
+  service?: { enabled?: boolean | null; photo?: string | null } | null;
 };
 
-/** The fields of a project that can point to a photo. */
-export const PROJECT_REFS = `_id, _type, _rev, title,
+/** The fields of a project, or of a category (its service), that can point to a photo. */
+export const PROJECT_REFS = `_id, _type, _rev, title, label,
+  "service": service{ enabled, "photo": photo._ref },
   "cover": cover._ref,
   "blueToColor": blueToColor._ref,
   "gallery": gallery[]{ _key, "refs": photos[]._ref },
@@ -78,7 +82,8 @@ export const patchWithout = (project: Referrer, photoIds: Array<string>, newCove
 
 /**
  * Everything Sanity has to do to delete photos, as one transaction: one patch per project that uses any of them, then
- * the deletes. Throws, before anything is written, when another document uses one of the photos, when a project would
+ * the deletes. A category whose service is off just loses its photo. Throws, before anything is written, when a service on the site or another
+ * document uses one of the photos, when a project would
  * be left without photos (the site's build fails on a project without cover) or when a new cover is missing.
  */
 export const deletionMutations = (
@@ -87,7 +92,16 @@ export const deletionMutations = (
   newCovers: Record<string, string>,
 ) => {
   const leaving = new Set(photoIds);
-  const others = referrers.filter(r => r._type !== 'project' && !leaving.has(r._id));
+  const categories = referrers.filter(r => r._type === 'category' && r.service?.photo && leaving.has(r.service.photo));
+  const offered = categories.filter(c => c.service?.enabled).map(c => c.label ?? c._id);
+
+  if (offered.length) {
+    throw new Error(
+      `${leaving.size === 1 ? 'Es' : 'Una de ellas es'} la foto del servicio de ${offered.join(' y ')}: elige otra en su categoría antes de eliminarla.`,
+    );
+  }
+
+  const others = referrers.filter(r => r._type !== 'project' && !categories.includes(r) && !leaving.has(r._id));
 
   if (others.length) {
     const names = others.map(o => o._id).join(', ');
@@ -106,6 +120,7 @@ export const deletionMutations = (
 
   return [
     ...projects.map(project => patchWithout(project, photoIds, newCovers[project._id])),
+    ...categories.map(c => ({ patch: { id: c._id, ifRevisionID: c._rev, unset: ['service.photo'] } })),
     ...photoIds.map(id => ({ delete: { id } })),
   ];
 };

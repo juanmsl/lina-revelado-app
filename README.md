@@ -160,6 +160,8 @@ The screens follow the Figma file:
   "Ver detalle".
   - **Ficha del proyecto** (inspector of a project): the facts its page shows ("Tipo", "Lugar"…), as free rows to add,
     remove and reorder. "Fotos" is read-only: the site counts it. "Nuevo proyecto" has an optional "Tipo".
+  - **Servicio** (inspector of a category): "Ofrecer como servicio" shows the category on linanieto.com/servicios with
+    the title, description and photo (one of the category's) written there. At least one category must be offered.
   - **Selección múltiple:** the checkbox of each card, or ⌘/⇧-click. A bar at the bottom moves the selected photos
     to another project ("Mover a…") or uploads them ("Subir N a Cloudinary": asks for the file of each photo without
     one and regenerates the "Cambió" ones, after a confirmation, because it spends credits), or deletes them
