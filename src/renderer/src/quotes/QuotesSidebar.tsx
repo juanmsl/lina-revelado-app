@@ -1,11 +1,14 @@
 import { cn } from 'polpo/helpers';
+import { LuEyeOff, LuPlus } from 'react-icons/lu';
 
 import { formatMoney } from '../../../shared/quote-math';
 
 import { STATUS_DOT } from './StatusPill';
+import { RowMenu } from './costs/CostGroupsEditor';
 import { monthName } from './format';
 
 import type { QuoteRow, StatusFilter } from './QuoteList';
+import type { SanityService } from './ServiceDialog';
 import type { ServiceRates } from '../../../shared/quotes';
 
 /**
@@ -62,6 +65,70 @@ const Section = ({ label, first = false }: { label: string; first?: boolean }) =
   <span className={cn('eyebrow pb-1.5 pl-2.5', !first && 'pt-3.5')}>{label}</span>
 );
 
+type ServiceItemProps = {
+  service: ServiceRates;
+  count: number;
+  active: boolean;
+  onClick: () => void;
+  manage: Manage | null;
+};
+
+/** A service: filters the list. Its count gives way to "···" on hover or focus. */
+const ServiceItem = ({ service, count, active, onClick, manage }: ServiceItemProps) => {
+  const inSanity = manage?.sanityOf(service.id) ?? null;
+  const hidden = inSanity !== null && !inSanity.service.enabled;
+
+  return (
+    <div className='group/service relative flex items-center'>
+      <button
+        type='button'
+        onClick={onClick}
+        aria-current={active ? 'page' : undefined}
+        className={cn(
+          'flex w-full items-center gap-2 rounded-md px-2.5 py-[0.4375rem] text-left transition-colors',
+          active ? 'bg-raised' : 'hover:bg-raised/60',
+        )}
+      >
+        <span className={cn('min-w-0 flex-1 truncate t-label font-medium', active ? 'text-foreground' : 'text-ash')}>
+          {service.name}
+        </span>
+        {hidden && (
+          <span
+            title='No se muestra en el portafolio'
+            className={cn('text-smoke', manage && 'group-hover/service:mr-4')}
+          >
+            <LuEyeOff className='size-3' aria-label='No se muestra en el portafolio' />
+          </span>
+        )}
+        <span
+          className={cn(
+            'font-code t-small text-smoke',
+            manage && 'group-focus-within/service:invisible group-hover/service:invisible',
+          )}
+        >
+          {count}
+        </span>
+      </button>
+      {manage && (
+        <span className='absolute right-1 flex opacity-0 group-focus-within/service:opacity-100 group-hover/service:opacity-100'>
+          <RowMenu
+            id={`service-${service.id}-menu`}
+            label={`Opciones de ${service.name}`}
+            items={
+              inSanity
+                ? [
+                    { label: 'Editar servicio', onClick: () => manage.onEdit(service.id) },
+                    { label: 'Eliminar servicio', danger: true, onClick: () => manage.onDelete(service.id) },
+                  ]
+                : [{ label: 'Volver a crear el servicio', onClick: () => manage.onEdit(service.id) }]
+            }
+          />
+        </span>
+      )}
+    </div>
+  );
+};
+
 /**
  * The month's card: quotes sent this month, how many of them were accepted ("cerrados") and what those add up to.
  */
@@ -96,19 +163,28 @@ const MonthCard = ({ rows }: { rows: Array<QuoteRow> }) => {
   );
 };
 
+/** What can be done with the services. They live in Sanity, so nothing until it is read. */
+type Manage = {
+  sanityOf: (id: string) => SanityService | null;
+  onNew: () => void;
+  onEdit: (id: string) => void;
+  onDelete: (id: string) => void;
+};
+
 type Props = {
   rows: Array<QuoteRow>;
-  /** Every service of Tarifas. One no longer offered shows only while it has quotes. */
+  /** Every service of Tarifas. One no longer in Sanity shows only while it has quotes. */
   services: Array<ServiceRates>;
   place: QuotesPlace;
   onPlace: (place: QuotesPlace) => void;
+  manage: Manage | null;
 };
 
 /**
- * The Cotizador's sidebar (Figma 01): PRESUPUESTOS by status, POR SERVICIO, NEGOCIO (Tarifas, Datos del PDF) and the month's
- * card.
+ * The Cotizador's sidebar (Figma 01): PRESUPUESTOS by status, POR SERVICIO (the services, managed here),
+ * NEGOCIO (Tarifas, Datos del PDF) and the month's card.
  */
-export const QuotesSidebar = ({ rows, services, place, onPlace }: Props) => {
+export const QuotesSidebar = ({ rows, services, place, onPlace, manage }: Props) => {
   const list = place.kind === 'list' ? place : null;
   const byStatus = (status: StatusFilter) =>
     status === 'all' ? rows.length : rows.filter(row => row.quote.status === status).length;
@@ -135,13 +211,28 @@ export const QuotesSidebar = ({ rows, services, place, onPlace }: Props) => {
           onClick={() => onPlace({ kind: 'list', status: item.id, serviceId: null })}
         />
       ))}
-      <Section label='Por servicio' />
+      <div className='flex items-start pr-2.5'>
+        <span className='flex flex-1'>
+          <Section label='Por servicio' />
+        </span>
+        <button
+          type='button'
+          onClick={manage?.onNew}
+          disabled={!manage}
+          aria-label='Nuevo servicio'
+          title={manage ? 'Nuevo servicio' : 'Los servicios se guardan en Sanity: revisa la conexión en Ajustes'}
+          className='pt-3.5 text-ash transition-colors enabled:hover:text-foreground disabled:opacity-40'
+        >
+          <LuPlus className='size-3.5' />
+        </button>
+      </div>
       {services
         .filter(s => s.offered || rows.some(row => row.quote.serviceId === s.id))
         .map(service => (
-          <NavItem
+          <ServiceItem
             key={service.id}
-            label={service.name}
+            service={service}
+            manage={manage}
             count={rows.filter(row => row.quote.serviceId === service.id).length}
             active={list?.serviceId === service.id}
             onClick={() => onPlace({ kind: 'list', status: 'all', serviceId: service.id })}

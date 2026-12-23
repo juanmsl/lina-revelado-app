@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 
 import { byName, syncServices, withTemplates, type ServiceCategory } from './quote-services.ts';
 import { DEFAULT_SERVICES } from './quote-templates.ts';
+import { serviceIdentity } from './service.ts';
 
 const service = (key: string, title: string, enabled = true) => ({
   key,
@@ -25,7 +26,7 @@ const CATEGORIES = [
 const offered = (services: ReturnType<typeof syncServices>) => services.filter(s => s.offered).map(s => [s.id, s.name]);
 
 describe('the services of the Cotizador', () => {
-  test('are the ones on in Sanity, in order, and keep the IDs their quotes use', () => {
+  test('are the ones in Sanity, in order, and keep the IDs their quotes use', () => {
     const synced = syncServices(DEFAULT_SERVICES, CATEGORIES);
 
     assert.deepEqual(offered(synced), [
@@ -79,7 +80,35 @@ describe('the services of the Cotizador', () => {
     ]);
   });
 
-  test('renaming or turning off a service keeps its template; none on changes nothing', () => {
+  test('one that moves to another category, with a new name, keeps its template', () => {
+    const [landscape, people] = CATEGORIES;
+    const synced = syncServices(DEFAULT_SERVICES, CATEGORIES);
+    const key = serviceIdentity('category-people', 'main');
+    const moved = [
+      { ...landscape, services: [...landscape.services, service(key, 'Parejas')] },
+      { ...people, services: [] },
+    ];
+    const after = syncServices(synced, moved);
+
+    assert.deepEqual(offered(after), [
+      ['paisaje', 'Paisaje y naturaleza'],
+      ['retrato', 'Parejas'],
+    ]);
+    // And back, as when the change is discarded.
+    assert.deepEqual(offered(syncServices(after, CATEGORIES)), offered(synced));
+  });
+
+  test('one that is not on the site is still a service here', () => {
+    const [landscape, people] = CATEGORIES;
+    const hidden = { ...people, services: [service('main', 'Retrato y eventos', false)] };
+
+    assert.deepEqual(offered(syncServices(DEFAULT_SERVICES, [landscape, hidden])), [
+      ['paisaje', 'Paisaje y naturaleza'],
+      ['retrato', 'Retrato y eventos'],
+    ]);
+  });
+
+  test('renaming or deleting a service keeps its template; none in Sanity changes nothing', () => {
     const synced = syncServices(DEFAULT_SERVICES, CATEGORIES);
     const [paisaje] = withTemplates(synced, [{ ...synced[0], name: 'ignored', intro: 'Hola' }]);
 

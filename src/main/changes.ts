@@ -1,5 +1,5 @@
 import { factChanges } from '../shared/facts';
-import { serviceChanges, servicesOf, type StoredServices } from '../shared/service';
+import { serviceChanges, serviceIdentity, servicesOf, type StoredServices } from '../shared/service';
 import { cameraChange, positionText } from '../shared/shot';
 
 import { regeneratePhoto } from './cloudinary';
@@ -421,9 +421,51 @@ const strip = (doc: Doc) =>
 
 const write = (id: string, doc: Doc | null) => (doc ? { createOrReplace: strip(doc) } : { delete: { id } });
 
+/** The services a category gained and lost since the last publication. */
+const serviceMoves = ({ change, before, after }: Entry) => {
+  const ids = (doc: Doc | null) => categoryServices(doc).map(service => serviceIdentity(change.id, service.key));
+  const was = ids(before);
+  const now = ids(after);
+
+  return { gained: now.filter(id => !was.includes(id)), lost: was.filter(id => !now.includes(id)) };
+};
+
+/**
+ * The other categories a category exchanged services with: they are discarded together, or a service would end up in
+ * both or in none.
+ */
+const movedWith = (entry: Entry, entries: Array<Entry>) => {
+  const group = [entry];
+
+  for (const one of group) {
+    const { gained, lost } = serviceMoves(one);
+
+    group.push(
+      ...entries.filter(other => {
+        if (other.change.type !== 'category' || group.includes(other)) return false;
+
+        const moves = serviceMoves(other);
+
+        return moves.gained.some(id => lost.includes(id)) || moves.lost.some(id => gained.includes(id));
+      }),
+    );
+  }
+
+  const others = group.slice(1);
+  const blocked = others.find(other => other.change.discard !== 'yes' || !other.before);
+
+  if (blocked) {
+    throw new Error(
+      `Un servicio se movió entre esta categoría y ${blocked.change.title}, que no se puede descartar a la vez. Devuélvelo desde Cotizar.`,
+    );
+  }
+
+  return others;
+};
+
 /**
  * "Descartar": writes the document back as it was at the last publication (or deletes it when it is new). A new
- * project also gives back the photos it took from other projects. A watermark change regenerates the versions
+ * project also gives back the photos it took from other projects, and a category, the services it exchanged with others. A watermark change regenerates the versions
  * (the dialog asks first: it spends credits). Photos are never deleted here: a new photo goes through 05.
  */
 export const discardChange = async (id: string): Promise<DiscardResult> => {
@@ -455,6 +497,8 @@ export const discardChange = async (id: string): Promise<DiscardResult> => {
       ),
     );
   }
+
+  if (change.type === 'category') targets.push(...movedWith(entry, entries));
 
   await mutate(
     targets.map(t => write(t.change.id, t.before)),

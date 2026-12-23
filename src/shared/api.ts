@@ -131,7 +131,7 @@ export type Photo = {
   previewUrl: string | null;
 };
 
-/** A service of a category, on linanieto.com and in the Cotizador when `enabled`. `photoId` is a Sanity photo ID. */
+/** A service of a category: the Cotizador uses it, and linanieto.com shows it when `enabled`. `photoId` is a Sanity photo ID. */
 export type CategoryService = {
   /** Its `_key` in Sanity: it never changes, so its template in Tarifas stays with it. */
   key: string;
@@ -200,7 +200,9 @@ export type CategoryPatch = Partial<Pick<Category, 'label' | 'title' | 'voice' |
 export type EditTarget =
   | { type: 'photo'; id: string; patch: PhotoPatch }
   | { type: 'project'; id: string; patch: ProjectPatch }
-  | { type: 'category'; id: string; patch: CategoryPatch };
+  | { type: 'category'; id: string; patch: CategoryPatch }
+  /** Moves a service from category `id` to `toId`, saving its other changes too. */
+  | { type: 'service'; id: string; toId: string; service: CategoryService };
 
 /** Every size the site asks for, signed (the site's PhotoUrls in lina-nieto/build/photos-plugin.ts). */
 export type PhotoUrls = Record<'page' | 'tiny' | 'small' | 'thumb' | 'large' | 'full' | 'view', string>;

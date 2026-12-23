@@ -49,7 +49,7 @@ export type ServiceRates = {
   /** The service of Sanity it comes from (see quote-services.ts), which also gives its photo: its category and key. */
   categoryId?: string;
   serviceKey?: string;
-  /** On in Sanity: only these are used for new quotes and shown in Tarifas. */
+  /** In Sanity: only these are used for new quotes and shown in Tarifas. */
   offered: boolean;
   groups: Array<CostGroup>;
   defaults: ServiceDefaults;

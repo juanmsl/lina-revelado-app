@@ -1,19 +1,21 @@
 import { newService } from './quote-templates.ts';
-import { FIRST_KEY } from './service.ts';
+import { FIRST_KEY, serviceIdentity } from './service.ts';
 
 import type { Category } from './api';
 import type { ServiceRates } from './quotes';
 
 /**
- * The Cotizador's services are the ones on in Sanity (Revelado's inspector of each category): they give the name, the
- * photo and the order. Tarifas keeps the rest (concepts, defaults, PDF texts) on this computer, linked by `categoryId`
- * and `serviceKey`.
+ * The Cotizador's services are the ones in Sanity, shown on the site or not: they give the name and the photo. Tarifas
+ * keeps the rest (concepts, defaults, PDF texts) on this computer, linked by `categoryId` and `serviceKey`.
  */
 export type ServiceCategory = Pick<Category, '_id' | 'key' | 'label' | 'services'>;
 
-/** The service of Sanity a template is linked to. Links made when a category had only one have no key. */
+/**
+ * The service of Sanity a template is linked to, the same after it moves to another category. Links made when a category
+ * had only one have no key.
+ */
 export const linkOf = ({ categoryId, serviceKey }: Pick<ServiceRates, 'categoryId' | 'serviceKey'>) =>
-  categoryId ? `${categoryId} ${serviceKey ?? FIRST_KEY}` : null;
+  categoryId ? serviceIdentity(categoryId, serviceKey ?? FIRST_KEY) : null;
 
 /** The built-in services (before they came from Sanity) that each category takes over, with their quotes. */
 const BUILT_IN: Record<string, string> = {
@@ -38,28 +40,26 @@ const freeId = (id: string, taken: Set<string>) => {
 };
 
 /**
- * Tarifas with the services of Sanity: the ones on first, in their order there. Each takes its own template, else one
- * that no service of Sanity has (the built-in one of its category, or one with its name, even if its service was
- * deleted), else a new empty one. The rest stay stored with `offered: false`, so their templates and quotes are never
- * lost. With no service on in Sanity, nothing changes.
+ * Tarifas with the services of Sanity first, in their order there. Each takes its own template, else one that no
+ * service of Sanity has (the built-in one of its category, or one with its name, even if its service was deleted), else
+ * a new empty one. The rest stay stored with `offered: false`, so their templates and quotes are never lost. With no
+ * service in Sanity, nothing changes.
  */
 export const syncServices = (stored: Array<ServiceRates>, categories: Array<ServiceCategory>): Array<ServiceRates> => {
   const all = categories.flatMap(category =>
-    category.services.map(service => ({
-      category,
-      service,
-      link: { categoryId: category._id, serviceKey: service.key },
-    })),
+    category.services
+      // The only service a category had before could be off and empty.
+      .filter(service => service.enabled || service.title.trim())
+      .map(service => ({ category, service, link: { categoryId: category._id, serviceKey: service.key } })),
   );
-  const enabled = all.filter(({ service }) => service.enabled);
 
-  if (!enabled.length) return stored;
+  if (!all.length) return stored;
 
   const inSanity = new Set(all.map(({ link }) => linkOf(link)));
   const free = stored.filter(service => !inSanity.has(linkOf(service)));
   const ids = new Set(stored.map(service => service.id));
 
-  const offered = enabled.map(({ category, service, link }) => {
+  const offered = all.map(({ category, service, link }) => {
     const first = service.key === FIRST_KEY;
     const name = service.title.trim() || category.label;
     const names = (first ? [name, category.label] : [name]).map(nameKey);
