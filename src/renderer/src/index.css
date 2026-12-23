@@ -546,32 +546,6 @@ textarea {
     }
   }
 
-  /* Tarifas' service name in the inspector: the 24 px Bricolage title, editable in place. */
-  .rates-title .form-field {
-    .field-content {
-      gap: 0;
-      margin-inline: -0.3125rem;
-      padding: 0 0.25rem;
-      border-color: transparent;
-      background: transparent;
-    }
-
-    &:hover .field-content {
-      border-color: var(--color-graphite);
-    }
-
-    &.focus .field-content {
-      border-color: var(--color-ash);
-    }
-
-    input {
-      font-family: var(--font-title);
-      font-size: 1.5rem;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-      line-height: 1.25;
-    }
-  }
 }
 
 /*

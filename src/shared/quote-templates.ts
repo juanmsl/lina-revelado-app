@@ -192,23 +192,24 @@ export const SESSION_INTRO =
 
 export const SESSION_CONDITIONS = ['La fecha queda reservada al recibir el anticipo.'];
 
-const service = (id: string, name: string, gradient: [string, string], groups: Array<CostGroup> = []) => ({
+/** A service with the default values and texts, and no concepts unless given. */
+export const newService = (id: string, name: string, groups: Array<CostGroup> = []): ServiceRates => ({
   id,
   name,
-  gradient,
+  offered: true,
   groups,
   defaults: { ...DEFAULT_SERVICE_DEFAULTS },
   intro: id === 'boda' ? BODA_INTRO : SESSION_INTRO,
   conditions: [...(id === 'boda' ? BODA_CONDITIONS : SESSION_CONDITIONS)],
 });
 
-/** In the order of Figma 03 and 11, with the gradients of their cards. */
+/** In the order of Figma 03 and 11. Used until Sanity's services are read for the first time (quote-services.ts). */
 export const DEFAULT_SERVICES: Array<ServiceRates> = [
-  service('boda', 'Boda', ['#c7995c', '#52331f'], BODA_GROUPS),
-  service('retrato', 'Retrato', ['#b88073', '#472b29']),
-  service('moda', 'Moda', ['#6b809e', '#242b40']),
-  service('producto', 'Producto', ['#999466', '#383821']),
-  service('arquitectura', 'Arquitectura', ['#9e9e99', '#333336']),
-  service('paisaje', 'Paisaje', ['#739eb2', '#1f3847']),
-  service('naturaleza', 'Naturaleza', ['#618c61', '#1a331f']),
+  newService('boda', 'Boda', BODA_GROUPS),
+  newService('retrato', 'Retrato'),
+  newService('moda', 'Moda'),
+  newService('producto', 'Producto'),
+  newService('arquitectura', 'Arquitectura'),
+  newService('paisaje', 'Paisaje'),
+  newService('naturaleza', 'Naturaleza'),
 ];

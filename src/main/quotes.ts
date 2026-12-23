@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { app } from 'electron';
 
 import { formatMoney } from '../shared/quote-math';
+import { syncServices, withTemplates, type ServiceCategory } from '../shared/quote-services';
 import { DEFAULT_SERVICE_DEFAULTS, DEFAULT_SERVICES } from '../shared/quote-templates';
 import {
   BLANK_SERVICE,
@@ -46,7 +47,8 @@ import { readStudio } from './settings';
  * The Cotizador's data, on this computer only (docs/cotizador.md → Storage), in the app data folder
  * (~/Library/Application Support/lina-revelado-app):
  *
- * - rates.json: the services and their templates (Tarifas), written from DEFAULT_SERVICES the first time.
+ * - rates.json: the services and their templates (Tarifas), written from DEFAULT_SERVICES the first time. Which
+ *   ones are offered, their names and their order follow Sanity (`syncRates`), and stay for when it cannot be read.
  * - quotes.json: the quotes and the yearly counters of their numbers (`counters`), so a number is never given
  *   twice, even after a quote is deleted.
  *
@@ -113,15 +115,11 @@ const cleanConditions = (conditions: unknown) =>
     .filter(Boolean)
     .slice(0, 12);
 
-const HEX = /^#[0-9a-f]{6}$/i;
-
 const cleanService = (service: ServiceRates): ServiceRates => ({
   id: text(service.id, 80),
   name: text(service.name, 60),
-  gradient:
-    Array.isArray(service.gradient) && service.gradient.every(color => HEX.test(String(color)))
-      ? [service.gradient[0], service.gradient[1]]
-      : ['#9e9e99', '#333336'],
+  ...(service.categoryId ? { categoryId: text(service.categoryId, 200) } : {}),
+  offered: service.offered !== false,
   groups: cleanGroups(service.groups),
   defaults: cleanDefaults(service.defaults),
   intro: text(service.intro, 1200),
@@ -158,8 +156,18 @@ const withPdfTexts = (service: ServiceRates): ServiceRates => {
   };
 };
 
-/** Tarifas. Written from the built-in services the first time it is read. */
-export const getRates = async (): Promise<Rates> => {
+let ratesQueue: Promise<unknown> = Promise.resolve();
+
+/** One at a time: reading the library syncs rates.json while the Cotizador may be reading or saving it. */
+const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+  const turn = ratesQueue.then(work);
+
+  ratesQueue = turn.catch(() => undefined);
+
+  return turn;
+};
+
+const readRates = async (): Promise<Rates> => {
   const stored = await readJson<Rates>(ratesFile());
 
   if (stored && Array.isArray(stored.services)) {
@@ -172,6 +180,18 @@ export const getRates = async (): Promise<Rates> => {
 
   return rates;
 };
+
+/** Tarifas. Written from the built-in services the first time it is read. */
+export const getRates = () => inTurn(readRates);
+
+/** Takes the services offered in Sanity, each time the library is read. */
+export const syncRates = (categories: Array<ServiceCategory>) =>
+  inTurn(async () => {
+    const { services } = await readRates();
+    const next = syncServices(services, categories);
+
+    if (JSON.stringify(next) !== JSON.stringify(services)) await writeJson(ratesFile(), { services: next });
+  });
 
 const readQuotesFile = async (): Promise<QuotesFile> => {
   const stored = await readJson<Partial<QuotesFile>>(quotesFile());
@@ -191,38 +211,18 @@ export const getQuotes = async (): Promise<Array<QuoteView>> => {
 };
 
 /**
- * Saves Tarifas as edited ("Guardar cambios"). Existing quotes keep their own copy of the concepts and values, so
- * nothing here changes them. A service that quotes still use cannot be removed.
+ * Saves the templates edited in Tarifas ("Guardar cambios"): the services themselves come from Sanity. Existing
+ * quotes keep their own copy of the concepts and values, so nothing here changes them.
  */
-export const saveRates = async (rates: Rates): Promise<Rates> => {
-  const services = (Array.isArray(rates?.services) ? rates.services : []).map(cleanService);
-  const ids = new Set(services.map(service => service.id));
+export const saveRates = (rates: Rates): Promise<Rates> =>
+  inTurn(async () => {
+    const edited = Array.isArray(rates?.services) ? rates.services : [];
+    const saved = { services: withTemplates((await readRates()).services, edited).map(cleanService) };
 
-  if (!services.length) throw new Error('Tiene que quedar al menos un servicio.');
+    await writeJson(ratesFile(), saved);
 
-  if (services.some(service => !service.id || !service.name)) throw new Error('Cada servicio necesita un nombre.');
-
-  if (ids.size !== services.length) throw new Error('Hay dos servicios con el mismo identificador.');
-
-  const names = new Set(services.map(service => service.name.toLocaleLowerCase('es')));
-
-  if (names.size !== services.length) throw new Error('Hay dos servicios con el mismo nombre.');
-
-  const previous = (await getRates()).services.map(service => service.id);
-  const removed = new Set(previous.filter(id => !ids.has(id)));
-  const { quotes } = await readQuotesFile();
-  const missing = quotes.find(quote => removed.has(quote.serviceId));
-
-  if (missing) {
-    throw new Error(`No puedes eliminar ${missing.serviceName}: tiene presupuestos (como el ${missing.number}).`);
-  }
-
-  const saved = { services };
-
-  await writeJson(ratesFile(), saved);
-
-  return saved;
-};
+    return saved;
+  });
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -285,7 +285,7 @@ export const createQuote = async (serviceId: string | null): Promise<QuoteView> 
   const { services } = await getRates();
   const service = serviceId ? services.find(s => s.id === serviceId) : null;
 
-  if (serviceId && !service) throw new Error('Ese servicio ya no existe en Tarifas.');
+  if (serviceId && !service?.offered) throw new Error('Ese servicio ya no se ofrece en el portafolio.');
 
   const file = await readQuotesFile();
   const now = new Date();

@@ -4,10 +4,10 @@ import { LuCheck } from 'react-icons/lu';
 
 import { formatMoney, quoteTotals } from '../../../../shared/quote-math';
 import { conceptCount, pricingFromDefaults, type ServiceRates } from '../../../../shared/quotes';
-import { compactMoney, plural } from '../format';
+import { compactMoney, plural, type PhotoOf } from '../format';
 import { InfoRow, InfoSection } from '../parts';
 
-import { ServiceSwatch } from './parts';
+import { ServicePhoto } from './parts';
 
 /** The card's second line: "18 conceptos · $ 9,4 M" (its base cost), "Sin conceptos" or "Sin plantilla". */
 const cardDetail = (service: ServiceRates | null) => {
@@ -25,10 +25,12 @@ const cardDetail = (service: ServiceRates | null) => {
 /** Figma "Tarjeta de servicio" (Seleccionada No / Sí). */
 const ServiceCard = ({
   service,
+  photo,
   selected,
   onSelect,
 }: {
   service: ServiceRates | null;
+  photo: string | null;
   selected: boolean;
   onSelect: () => void;
 }) => (
@@ -39,8 +41,9 @@ const ServiceCard = ({
     className='group flex w-[10.1875rem] flex-col gap-2 text-left'
   >
     <div className='relative'>
-      <ServiceSwatch
-        gradient={service?.gradient ?? null}
+      <ServicePhoto
+        url={photo}
+        blank={!service}
         className={cn(
           'h-[6.875rem] w-full transition-opacity',
           selected ? 'outline-2 outline-gold' : 'group-hover:opacity-85',
@@ -61,13 +64,14 @@ const ServiceCard = ({
 
 type Props = {
   services: Array<ServiceRates>;
+  photoOf: PhotoOf;
   /** The chosen service's id, or null for "En blanco". */
   pick: string | null;
   setPick: (id: string | null) => void;
 };
 
-/** Figma 03 · Nuevo presupuesto — 1 Servicio: one card per service of Tarifas and "En blanco". */
-export const ServiceStep = ({ services, pick, setPick }: Props) => (
+/** Figma 03 · Nuevo presupuesto — 1 Servicio: one card per service offered in Sanity, with its photo, and "En blanco". */
+export const ServiceStep = ({ services, photoOf, pick, setPick }: Props) => (
   <div className='flex flex-col gap-[1.125rem]'>
     <p className='t-label text-ash'>
       Elige el tipo de sesión. Se carga su plantilla de conceptos con tus tarifas, y después puedes cambiar todo.
@@ -77,17 +81,26 @@ export const ServiceStep = ({ services, pick, setPick }: Props) => (
         <ServiceCard
           key={service.id}
           service={service}
+          photo={photoOf(service.id)}
           selected={pick === service.id}
           onSelect={() => setPick(service.id)}
         />
       ))}
-      <ServiceCard service={null} selected={pick === null} onSelect={() => setPick(null)} />
+      <ServiceCard service={null} photo={null} selected={pick === null} onSelect={() => setPick(null)} />
     </div>
   </div>
 );
 
 /** Step 1's inspector: the template's rubros and what it costs with the current rates. */
-export const ServiceInspector = ({ service, onRates }: { service: ServiceRates | null; onRates: () => void }) => {
+export const ServiceInspector = ({
+  service,
+  photo,
+  onRates,
+}: {
+  service: ServiceRates | null;
+  photo: string | null;
+  onRates: () => void;
+}) => {
   const totals =
     service && conceptCount(service.groups) ? quoteTotals(service.groups, pricingFromDefaults(service.defaults)) : null;
 
@@ -100,7 +113,7 @@ export const ServiceInspector = ({ service, onRates }: { service: ServiceRates |
         </span>
         {!service && <span className='font-serif text-xl text-gold italic'>sin plantilla</span>}
       </div>
-      <ServiceSwatch gradient={service?.gradient ?? null} className='h-30 w-full' />
+      <ServicePhoto url={photo} blank={!service} className='h-30 w-full' />
       {service && service.groups.length > 0 ? (
         <InfoSection label='Rubros'>
           {service.groups.map(group => (
@@ -111,7 +124,7 @@ export const ServiceInspector = ({ service, onRates }: { service: ServiceRates |
         <p className='t-caption text-ash'>
           {service
             ? `${service.name} todavía no tiene conceptos en Tarifas. Puedes agregarlos en el paso Costos.`
-            : 'Empiezas sin conceptos: los agregas en el paso Costos, con los valores por defecto de Boda.'}
+            : 'Empiezas sin conceptos: los agregas en el paso Costos, con los valores por defecto.'}
         </p>
       )}
       {totals && (
@@ -120,7 +133,7 @@ export const ServiceInspector = ({ service, onRates }: { service: ServiceRates |
           <InfoRow label='Precio sugerido' value={formatMoney(totals.price)} strong />
         </InfoSection>
       )}
-      {service && (
+      {service?.offered && (
         <Button color='primary' variant='outlined' size='small' fullWidth onClick={onRates}>
           Editar la plantilla en Tarifas
         </Button>

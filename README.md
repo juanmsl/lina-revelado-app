@@ -104,7 +104,8 @@ src/
     watermark.ts  the LN watermark tile (the only implementation; the site no longer has one)
   preload/    window.revelado: the only bridge (contextIsolation and sandbox on)
   shared/     api.ts: types and IPC channels shared by both sides; quote-math.ts (the quote calculation, pure),
-              quotes.ts (quote types, statuses, numbering), quote-templates.ts (the 7 services, Boda's template),
+              quotes.ts (quote types, statuses, numbering), quote-services.ts (the services offered in Sanity),
+              quote-templates.ts (the built-in services, Boda's template),
               proposal.ts (what the proposal PDF says), shot.ts ("Datos de toma": validation, formats, changes)
   renderer/   the interface (index.html with a strict CSP)
     src/pages      LibraryPage (01), PhotoDetailPage (02), InboxPage (03), SettingsPage (04)
@@ -252,12 +253,12 @@ The screens follow the Figma file:
   keeps), the payments (registered and deleted) and the activity with the coming reminder.
 - **Cotizador · Datos del PDF (12):** Lina's name, email, WhatsApp and Instagram in every PDF, the default theme, the
   next quote number, the folder for PDFs, the Resend connection and the WhatsApp message, with a preview.
-- **Cotizador · Tarifas (11):** the 7 services (Boda has example values; the others start empty), each with its
-  rubros and concepts (add, remove, duplicate, reorder by dragging or from the "···" menu; quantity, unit and value)
-  and its defaults (imprevistos, margen, anticipo, redondeo, validez), with the base cost and the suggested price.
-  Services can be renamed, duplicated and deleted (only when no quote uses them). "Guardar cambios" saves; leaving
-  with unsaved changes asks first. Changes only apply to new quotes. "EN EL PDF" holds each service's introduction
-  and conditions, and the ··· menu gives each rubro its name and each concept its line in the PDF.
+- **Cotizador · Tarifas (11):** the services offered in Sanity ("Ofrecer como servicio", which gives their name, photo
+  and order), each with its rubros and concepts (add, remove, duplicate, reorder by dragging or from the "···" menu;
+  quantity, unit and value) and its defaults (imprevistos, margen, anticipo, redondeo, validez), with the base cost
+  and the suggested price. "Guardar cambios" saves; leaving with unsaved changes asks first. Changes only apply to
+  new quotes. "EN EL PDF" holds each service's introduction and conditions, and the ··· menu gives each rubro its
+  name and each concept its line in the PDF. A service turned off keeps its template (see `docs/cotizador.md`).
 - **Zoom de cuadrícula:** a slider in the filters row of 01 sizes the photo cards (pequeño, medio, grande; ⌘+ / ⌘−).
   It sets the width of each card, so the grid fits as many columns as the window allows; the choice is saved.
 - **04 · Configuración:** the accounts and checks (with a "Verificación" panel and the plan usage), the watermark

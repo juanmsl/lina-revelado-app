@@ -17,7 +17,7 @@ import {
 import { formatEventDate, plural } from '../format';
 import { Chip, InfoRow, InfoSection } from '../parts';
 
-import { BigFigure, ServiceSwatch } from './parts';
+import { BigFigure, ServicePhoto } from './parts';
 
 /** A whole number typed in a text field ("10"), or null when it is empty. */
 const wholeNumber = (text: string) => {
@@ -192,7 +192,7 @@ export const ClientStep = ({ quote, onChange }: Props) => {
 };
 
 /** Step 2's inspector: what was typed so far and the price the template gives. */
-export const ClientInspector = ({ quote, gradient }: { quote: Quote; gradient: [string, string] | null }) => {
+export const ClientInspector = ({ quote, photo }: { quote: Quote; photo: string | null }) => {
   const { event } = quote;
   const wedding = isWedding(quote);
   const { price } = quoteTotals(quote.groups, quote.pricing);
@@ -209,7 +209,7 @@ export const ClientInspector = ({ quote, gradient }: { quote: Quote; gradient: [
           {name === 'Sin cliente' ? 'sin cliente todavía' : name}
         </span>
       </div>
-      <ServiceSwatch gradient={gradient} className='h-30 w-full' />
+      <ServicePhoto url={photo} blank={quote.serviceId === BLANK_SERVICE.id} className='h-30 w-full' />
       <InfoSection label={wedding ? 'Evento' : 'Sesión'}>
         <InfoRow label='Fecha' value={formatEventDate(event.date)} />
         <InfoRow label='Lugar' value={event.place || '—'} />

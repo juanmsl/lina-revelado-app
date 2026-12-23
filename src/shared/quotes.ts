@@ -46,8 +46,10 @@ export type ServiceDefaults = {
 export type ServiceRates = {
   id: string;
   name: string;
-  /** Top and bottom colours of its card (Figma "Tarjeta de servicio"). */
-  gradient: [string, string];
+  /** The Sanity category it comes from (see quote-services.ts), which also gives its photo. */
+  categoryId?: string;
+  /** Offered as a service in Sanity: only these are used for new quotes and shown in Tarifas. */
+  offered: boolean;
   groups: Array<CostGroup>;
   defaults: ServiceDefaults;
   /** The PDF's opening paragraph, copied to each new quote. */
@@ -235,7 +237,7 @@ export const LAST_STEP = 5;
 
 /** Weddings speak of "la pareja" and "la boda", and have guests and moments. */
 export const isWedding = (quote: Pick<Quote, 'serviceId' | 'serviceName'>) =>
-  quote.serviceId === 'boda' || /\bboda\b/i.test(quote.serviceName);
+  quote.serviceId === 'boda' || /\bbodas?\b/i.test(quote.serviceName);
 
 /** What a quote takes from its service (or from none, "En blanco"): a copy of the concepts and the defaults. */
 export const fromTemplate = (service: ServiceRates | null, defaults: ServiceDefaults) => ({

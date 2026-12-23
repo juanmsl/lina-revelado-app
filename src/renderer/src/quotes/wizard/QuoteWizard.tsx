@@ -20,7 +20,7 @@ import {
 import { api } from '../../api';
 import { Dialog } from '../../components/Dialog';
 import { EmailDialog } from '../EmailDialog';
-import { formatEventDate, plural, savedAgo } from '../format';
+import { formatEventDate, plural, savedAgo, type PhotoOf } from '../format';
 import { Breadcrumb, PageTitle } from '../parts';
 
 import { ClientInspector, ClientStep } from './ClientStep';
@@ -55,7 +55,9 @@ const toQuote = ({ expiresAt: _expiresAt, status: _status, ...view }: QuoteView)
 const directCost = (quote: Quote) => quote.groups.reduce((sum, group) => sum + groupTotal(group), 0);
 
 type Props = {
+  /** Every service of Tarifas: new quotes use the offered ones. */
   services: Array<ServiceRates>;
+  photoOf: PhotoOf;
   /** A draft to keep editing ("Seguir editando"), or null for a new quote. */
   initial: QuoteView | null;
   /** Back to the list, with the draft selected if there is one. */
@@ -73,8 +75,10 @@ type Props = {
  * with its number, when step 1 continues; from then on every change is saved a moment later, so leaving keeps it.
  * "Descargar PDF" saves the proposal where Lina chooses and the quote becomes Enviado.
  */
-export const QuoteWizard = ({ services, initial, onExit, onRates, onSent, onStudio }: Props) => {
+export const QuoteWizard = ({ services: all, photoOf, initial, onExit, onRates, onSent, onStudio }: Props) => {
   const [emailing, setEmailing] = useState(false);
+  // A draft of a service no longer offered keeps its card.
+  const services = all.filter(service => service.offered || service.id === initial?.serviceId);
   const [quote, setQuote] = useState<Quote | null>(() => (initial ? toQuote(initial) : null));
   const [step, setStep] = useState(() => (initial ? Math.min(initial.step ?? OLD_DRAFT_STEP, LAST_STEP) : 1));
   const [pick, setPick] = useState<string | null>(() => {
@@ -275,7 +279,6 @@ export const QuoteWizard = ({ services, initial, onExit, onRates, onSent, onStud
   });
 
   const crumb = quote ? [named ? `${quote.serviceName} · ${clientShortName(quote.client)}` : quote.serviceName] : [];
-  const gradient = quote ? (service(quote.serviceId)?.gradient ?? null) : null;
 
   let body: ReactNode = null;
   let inspector: ReactNode = null;
@@ -290,8 +293,10 @@ export const QuoteWizard = ({ services, initial, onExit, onRates, onSent, onStud
   if (step === 1 || !quote) {
     const chosen = service(pick);
 
-    body = <ServiceStep services={services} pick={pick} setPick={setPick} />;
-    inspector = <ServiceInspector service={chosen} onRates={() => void toRates()} />;
+    body = <ServiceStep services={services} photoOf={photoOf} pick={pick} setPick={setPick} />;
+    inspector = (
+      <ServiceInspector service={chosen} photo={chosen && photoOf(chosen.id)} onRates={() => void toRates()} />
+    );
     bar = (
       <ActionBar
         title={chosen?.name ?? 'En blanco'}
@@ -311,7 +316,7 @@ export const QuoteWizard = ({ services, initial, onExit, onRates, onSent, onStud
     );
   } else if (step === 2) {
     body = <ClientStep quote={quote} onChange={patch => update({ ...quote, ...patch })} />;
-    inspector = <ClientInspector quote={quote} gradient={gradient} />;
+    inspector = <ClientInspector quote={quote} photo={photoOf(quote.serviceId)} />;
     bar = (
       <ActionBar
         title={named ? clientShortName(quote.client) : 'Sin cliente'}

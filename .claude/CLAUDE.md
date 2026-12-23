@@ -481,6 +481,9 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
   template; client = list of people; the math in `src/shared/quote-math.ts` with `node --test` tests (`pnpm test`,
   also in CI). Polpo gotchas found: Button has no `ghost` variant; `Input`/`InputNumber` put `className` on the
   `<input>`, so wrap them to style the field; Menu needs `backdrop='transparent'` to avoid blurring the page.
+- Cotizador services (2026-12-22): the services are the categories offered in Sanity, with their photo on the cards;
+  `rates.json` only keeps their templates and never drops one that is not offered. Details in `docs/cotizador.md` →
+  Services from Sanity.
 - Wizard (stage 3, 2026-12-16): drafts are created at step 1's "Continuar" and autosaved 500 ms after each change
   (flushed on leaving); the save response never overwrites local state, so typing is not clobbered. `saveQuote`
   only accepts drafts. Each step file exports its body and its inspector. Details in `docs/cotizador.md`.
