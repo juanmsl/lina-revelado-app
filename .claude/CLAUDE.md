@@ -10,7 +10,9 @@ the content of https://linanieto.com, whose repo is `lina-nieto` (github.com/jua
   the modes "Cuarto oscuro" and "Cuarto claro"). Since 2026-12-16 also the page "Cotizador" (the quotes app), the
   Recursos section "Cotizador · componentes" and the component "Zoom de cuadrícula"; every window in "Revelado" has
   the app rail and no gear in the title bar. Since 2026-12-22 also "02 · Detalle de la foto — editar datos de toma"
-  (and its "— tema claro" copy), "02 · Datos de toma — estados" and the component "Datos de toma" in Recursos.
+  (and its "— tema claro" copy), "02 · Datos de toma — estados" and the component "Datos de toma" in Recursos. Checked
+  on 2026-12-23: it also shows everything built until #54 (Recargar and Luz in the rail, the project facts, the
+  services and their dialogs in the Cotizador, the service lines in 06).
 - `docs/cotizador.md`: the spec of the Cotizador (quotes), designed 2026-12-16 and built in stages.
 - Read `README.md` first: commands, structure, settings, what exists and what is next.
 - `.claude/skills/polpo`: how to use the Polpo UI library (copied from lina-nieto). Use it for all UI, never another kit.
@@ -23,7 +25,7 @@ the content of https://linanieto.com, whose repo is `lina-nieto` (github.com/jua
   automatic updates, the light theme and the photo detail page (PRs #1–#27).
 - Latest release: v0.4.0 (2026-12-10, signed and notarized, electron-updater). Everything merged after it (the app
   rail, the grid zoom, the whole Cotizador, the shot data, deleting several photos, the project facts and the
-  services of each category, #36–#51) ships in the next release.
+  services, #36–#54) ships in the next release.
 - Tried for real (2026-12-07, macOS, real accounts): settings, checks, library, editing, import, upload to a
   project, versions, unsigned package, deleting a photo (a test photo that was Macro's cover), moving a photo
   between projects and reordering a gallery (both projects came back identical).
@@ -225,11 +227,13 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
   The site's build fails on a project without cover, so a project is only created with a photo: from the library it
   asks for the cover; from 03 it is created when its first photo uploads. "Solo asignar" in 03 only remembers the
   project on the inbox item (inbox.json): nothing is written to Sanity before uploading.
-- Ficha del proyecto (2026-12-22, `shared/facts.ts`, `components/ProjectFacts.tsx`; no Figma frame): the project
+- Ficha del proyecto (2026-12-22, `shared/facts.ts`, `components/ProjectFacts.tsx`; Figma "01 · Organizar —
+  inspector de proyecto", "01 · Ficha del proyecto — estados" and "01 · Organizar — nuevo proyecto"): the project
   inspector edits Sanity's `facts` as free rows (label and value; add, remove, reorder), and "Nuevo proyecto" asks
   for an optional "Tipo". "Fotos" is never stored: the site counts it, so the row is read-only and the label is
   refused, as are repeated labels and empty rows. In 06 each fact is its own line ("Ficha · Tipo").
-- Services (2026-12-23, `shared/service.ts`, `quotes/ServiceDialog.tsx`; no Figma frame): managed in the Cotizador, not
+- Services (2026-12-23, `shared/service.ts`, `quotes/ServiceDialog.tsx`; Figma "Diálogo · Nuevo servicio",
+  "Diálogo · Editar servicio", "Diálogo · Eliminar el servicio" and "Barra lateral · Por servicio — estados"): managed in the Cotizador, not
   in the category inspector any more (Juan's choice). "+" next to POR SERVICIO creates one; the "···" of each row (on
   hover) and "Editar servicio" in Tarifas edit it; it can be deleted. Fields: title, category, photo
   (any of the library, its category's first), description and "Mostrar en el portafolio" (off for a new one).
@@ -418,7 +422,7 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
   - Control: a rail button just above Ajustes (see App rail and grid zoom; until 2026-12-22, an icon button in the
     title bar). Dark shows the bulb off, aria-label and Tooltip "Encender la luz"; light shows it on, "Apagar la luz";
     `aria-pressed` is true in light. Same wording and icons as the site's light switch (react-icons
-    `LuLightbulbOff`, `LuLightbulb`; Figma still shows the sun and moon).
+    `LuLightbulbOff`, `LuLightbulb`).
   - The app always starts in the macOS appearance (Juan's choice, 2026-12-08; unlike the site, which starts dark),
     and follows it live if macOS changes while it is open. The button overrides it for the rest of that session;
     the choice is not saved, so the next start follows macOS again.
@@ -466,10 +470,9 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
       at 0 and no month card, and 02's empty state; search, "Nuevo presupuesto", "Revisar mis tarifas", "Crear el
       primer presupuesto" and the sidebar items are disabled (Polpo's disabled look, like the rest of the app).
   - The gear leaves the title bar of every screen (Revelado and Cotizador); "Cambiar tema" was the last
-    control there until 2026-12-22, when Juan moved it to the rail, just above Ajustes (label "Luz"; the Figma frames
-    still show it in the title bar). "Recargar" (read Sanity and Cloudinary again) moved there too, above Luz; it is
+    control there until 2026-12-22, when Juan moved it to the rail, just above Ajustes (label "Luz"). "Recargar" (read Sanity and Cloudinary again) moved there too, above Luz; it is
     disabled outside Fotos. 04 · Configuración opens from the rail's "Ajustes" (active there) and is global.
-    Its "Volver a la biblioteca" is gone (Juan, 2026-12-16), although the Figma frame still shows it. The Cotizador's
+    Its "Volver a la biblioteca" is gone (Juan, 2026-12-16). The Cotizador's
     "Datos del PDF" stayed in the Cotizador's sidebar (stage 5).
   - Grid: the rail takes 60 px, so the photo cards shrink to keep 4 columns in 714 px: 162 px wide, thumbnail 190 px
     tall (same proportion as before, 171 × 200), 16 px between columns and 18 px between rows. Applies to every grid
