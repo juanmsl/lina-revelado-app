@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.5.0 · 2026-12-23
+
+## What's Changed
+* Document the app rail, the grid zoom and the Cotizador design by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/35
+* Add the app rail, the grid zoom and the Cotizador skeleton by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/36
+* Cotizador stage 2: quotes data, Presupuestos and Tarifas by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/37
+* Cotizador stage 3: the quote wizard (03–06) with autosaved drafts by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/38
+* Cotizador: the proposal PDF, sent quotes, 09 and 10 by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/39
+* Cotizador: send by email and WhatsApp, Datos del PDF, reminders by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/40
+* Bring the docs up to date after the Cotizador by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/41
+* Document the design for editing the shot data by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/42
+* Edit the shot data in 02 · Detalle de la foto by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/43
+* Document the design for deleting several photos by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/44
+* Delete several photos at once by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/45
+* Edit a project's facts from the inspector by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/46
+* Offer a category as a service from its inspector by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/47
+* Move the theme switch to the app rail by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/48
+* Move the reload button to the app rail by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/49
+* Use the services offered in Sanity in the Cotizador by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/50
+* Let each category have several services by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/51
+* Bring the docs up to date with the services by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/52
+* Sort the Cotizador's services alphabetically by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/53
+* Manage the services from the Cotizador by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/54
+* Update what the docs say about Figma by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/55
+
+
+**Full Changelog**: https://github.com/juanmsl/lina-revelado-app/compare/v0.4.0...v0.5.0
+
 ## v0.4.0 · 2026-12-10
 
 ## What's Changed
