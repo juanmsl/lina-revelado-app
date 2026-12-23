@@ -1,5 +1,5 @@
 import { factChanges } from '../shared/facts';
-import { serviceChanges } from '../shared/service';
+import { serviceChanges, servicesOf, type StoredServices } from '../shared/service';
 import { cameraChange, positionText } from '../shared/shot';
 
 import { regeneratePhoto } from './cloudinary';
@@ -84,13 +84,18 @@ const rowRefs = (rows: unknown) =>
 const factsOf = (facts: unknown) =>
   ((facts as Array<Fact> | null | undefined) ?? []).map(({ label, value }) => ({ label, value }));
 
+/** The services of a category, wherever they are stored. */
+const categoryServices = (doc: Doc | null) => servicesOf((doc ?? {}) as StoredServices);
+
 /**
  * Content fields of a document, without system fields; rows reduced to their photo order (row keys change), and no
- * facts the same as an empty list.
+ * facts the same as an empty list. A category's `service` counts as its list of `services`.
  */
-const content = (doc: Doc | null) =>
-  Object.fromEntries(
-    Object.entries(doc ?? {})
+const content = (doc: Doc | null) => {
+  const services = doc?._type === 'category' ? categoryServices(doc) : [];
+
+  return Object.fromEntries(
+    Object.entries({ ...doc, service: undefined, services: services.length ? services : undefined })
       .filter(([name, value]) => !IGNORED.has(name) && !(name === 'facts' && !factsOf(value).length))
       .map(([name, value]) =>
         name === 'gallery' || name === 'preview'
@@ -98,6 +103,7 @@ const content = (doc: Doc | null) =>
           : [name, name === 'facts' ? factsOf(value) : value],
       ),
   );
+};
 
 const changedNames = (before: Doc | null, after: Doc | null) => {
   const a = content(before);
@@ -182,8 +188,8 @@ const fieldsOf = (type: string, before: Doc, after: Doc, names: Names): Array<Ch
       continue;
     }
 
-    if (name === 'service') {
-      const lines = serviceChanges(before.service, after.service, id => photoName(names, id));
+    if (name === 'services') {
+      const lines = serviceChanges(categoryServices(before), categoryServices(after), id => photoName(names, id));
 
       fields.push(...lines.map(l => ({ ...l, before: l.before && shorten(l.before), after: shorten(l.after) })));
 
@@ -352,11 +358,9 @@ const build = async (): Promise<{ entries: Array<Entry> }> => {
       }
 
       if (type === 'category') {
-        const photo = (before.service as { photo?: Ref } | undefined)?.photo?._ref;
-
-        if (photo && !live.has(photo)) {
+        if (categoryServices(before).some(({ photoId }) => photoId && !live.has(photoId))) {
           discard = 'no';
-          note = 'La foto que tenía su servicio se eliminó: no se puede volver a como estaba.';
+          note = 'Una foto que tenían sus servicios se eliminó: no se puede volver a como estaba.';
         }
       }
 

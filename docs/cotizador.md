@@ -298,15 +298,16 @@ Revelado file is the one to build from.
 
 ## Services from Sanity (Juan, 2026-12-22)
 
-- The services are the categories with "Ofrecer como servicio" on (`service.enabled` in Sanity): name, photo and
+- The services are the ones on in Sanity (`services` of each category; a category can have several): name, photo and
   order come from there, and Tarifas no longer renames, duplicates or deletes them. `src/shared/quote-services.ts`
-  (tested) links each one to its template in `rates.json` by `categoryId`.
+  (tested) links each one to its template in `rates.json` by `categoryId` and `serviceKey`.
 - Each reading of the library updates `rates.json` (`syncRates`), so the last services stay when Sanity cannot be
   read. Until the first reading, or with none on in Sanity, the ones stored are used.
-- A category takes over the built-in service it replaces (landscape → paisaje, architecture → arquitectura, people →
-  retrato, fashion → moda, product → producto) or one with its name ("Bodas" → Boda), with its ID, so its quotes
-  stay with it. Otherwise it starts empty.
-- A service that is not on stays in `rates.json` with `offered: false`: it leaves the new-quote cards and Tarifas,
-  and shows in the sidebar only while it has quotes, which keep working. Turning its category on brings its template
-  back. Boda is in this case until there is a category for weddings.
+- A service without a template takes over one that no service of Sanity has: the first of a category, the built-in
+  one it replaces (landscape → paisaje, architecture → arquitectura, people → retrato, fashion → moda, product →
+  producto); any other, one with its name ("Bodas" → Boda). It keeps its ID, so its quotes stay with it. Otherwise it
+  starts empty.
+- A service that is not on, or was deleted, stays in `rates.json` with `offered: false`: it leaves the new-quote cards
+  and Tarifas, and shows in the sidebar only while it has quotes, which keep working. Turning it on, or making it again
+  with the same name, brings its template back. Boda is in this case until it is added to a category (Personas).
 - The photo is the library's preview. Without one (no Cloudinary, offline, not offered) the box shows a muted icon.

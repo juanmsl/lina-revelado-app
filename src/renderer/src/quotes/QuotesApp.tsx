@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LuPlus } from 'react-icons/lu';
 
 import { quoteTotals } from '../../../shared/quote-math';
-import { withTemplates } from '../../../shared/quote-services';
+import { linkOf, withTemplates } from '../../../shared/quote-services';
 import { clientName, type QuotePayment, type QuoteView, type Rates, type ServiceRates } from '../../../shared/quotes';
 import { api } from '../api';
 import { Dialog } from '../components/Dialog';
@@ -150,8 +150,10 @@ export const QuotesApp = ({ active, library, search, onMode, newRequest, openReq
   const dirty = edited !== null && JSON.stringify(edited) !== JSON.stringify(offered);
 
   const photoOf: PhotoOf = id => {
-    const categoryId = services.find(service => service.id === id)?.categoryId;
-    const photoId = library?.categories.find(category => category._id === categoryId)?.service.photoId;
+    const service = services.find(s => s.id === id);
+    const photoId = library?.categories
+      .flatMap(category => category.services.map(s => ({ ...s, categoryId: category._id })))
+      .find(s => service?.categoryId && linkOf({ ...s, serviceKey: s.key }) === linkOf(service))?.photoId;
 
     return library?.photos.find(photo => photo._id === photoId)?.previewUrl ?? null;
   };

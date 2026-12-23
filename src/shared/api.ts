@@ -131,8 +131,15 @@ export type Photo = {
   previewUrl: string | null;
 };
 
-/** How a category shows on linanieto.com/servicios, when `enabled`. `photoId` is a Sanity photo ID. */
-export type CategoryService = { enabled: boolean; title: string; description: string; photoId: string | null };
+/** A service of a category, on linanieto.com and in the Cotizador when `enabled`. `photoId` is a Sanity photo ID. */
+export type CategoryService = {
+  /** Its `_key` in Sanity: it never changes, so its template in Tarifas stays with it. */
+  key: string;
+  enabled: boolean;
+  title: string;
+  description: string;
+  photoId: string | null;
+};
 
 export type Category = {
   _id: string;
@@ -142,7 +149,7 @@ export type Category = {
   title: string;
   voice: string;
   intro?: string;
-  service: CategoryService;
+  services: Array<CategoryService>;
   order: number;
 };
 
@@ -188,7 +195,7 @@ export type Library = {
 export type PhotoPatch = Partial<Pick<Photo, 'title' | 'description' | 'region' | 'watermark' | 'provisional'>> &
   ShotPatch;
 export type ProjectPatch = Partial<Pick<Project, 'title' | 'subtitle' | 'summary' | 'categoryId' | 'facts'>>;
-export type CategoryPatch = Partial<Pick<Category, 'label' | 'title' | 'voice' | 'intro' | 'service'>>;
+export type CategoryPatch = Partial<Pick<Category, 'label' | 'title' | 'voice' | 'intro' | 'services'>>;
 
 export type EditTarget =
   | { type: 'photo'; id: string; patch: PhotoPatch }

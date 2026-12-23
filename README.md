@@ -161,8 +161,9 @@ The screens follow the Figma file:
   "Ver detalle".
   - **Ficha del proyecto** (inspector of a project): the facts its page shows ("Tipo", "Lugar"…), as free rows to add,
     remove and reorder. "Fotos" is read-only: the site counts it. "Nuevo proyecto" has an optional "Tipo".
-  - **Servicio** (inspector of a category): "Ofrecer como servicio" shows the category on linanieto.com/servicios with
-    the title, description and photo (one of the category's) written there. At least one category must be offered.
+  - **Servicios** (inspector of a category): its list of services, each with a switch ("Activo"), a title, a description
+    and one of the category's photos. The ones on show on linanieto.com (/servicios and /cotizar) and in the
+    Cotizador. At least one must stay on.
   - **Selección múltiple:** the checkbox of each card, or ⌘/⇧-click. A bar at the bottom moves the selected photos
     to another project ("Mover a…") or uploads them ("Subir N a Cloudinary": asks for the file of each photo without
     one and regenerates the "Cambió" ones, after a confirmation, because it spends credits), or deletes them
@@ -253,7 +254,7 @@ The screens follow the Figma file:
   keeps), the payments (registered and deleted) and the activity with the coming reminder.
 - **Cotizador · Datos del PDF (12):** Lina's name, email, WhatsApp and Instagram in every PDF, the default theme, the
   next quote number, the folder for PDFs, the Resend connection and the WhatsApp message, with a preview.
-- **Cotizador · Tarifas (11):** the services offered in Sanity ("Ofrecer como servicio", which gives their name, photo
+- **Cotizador · Tarifas (11):** the services on in Sanity (the inspector of each category gives their name, photo
   and order), each with its rubros and concepts (add, remove, duplicate, reorder by dragging or from the "···" menu;
   quantity, unit and value) and its defaults (imprevistos, margen, anticipo, redondeo, validez), with the base cost
   and the suggested price. "Guardar cambios" saves; leaving with unsaved changes asks first. Changes only apply to

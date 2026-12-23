@@ -152,7 +152,7 @@ export const RatesPage = ({
         <ServicePhoto url={photoOf(service.id)} className='h-30 w-full' />
         {service.categoryId && (
           <span className='font-code t-small text-smoke'>
-            El nombre y la foto son los de su categoría en Fotos (“Ofrecer como servicio”).
+            El nombre y la foto se editan en Fotos, en los servicios de su categoría.
           </span>
         )}
         <span className='eyebrow'>Valores por defecto</span>
