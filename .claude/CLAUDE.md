@@ -224,6 +224,10 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
   The site's build fails on a project without cover, so a project is only created with a photo: from the library it
   asks for the cover; from 03 it is created when its first photo uploads. "Solo asignar" in 03 only remembers the
   project on the inbox item (inbox.json): nothing is written to Sanity before uploading.
+- Ficha del proyecto (2026-12-22, `shared/facts.ts`, `components/ProjectFacts.tsx`; no Figma frame): the project
+  inspector edits Sanity's `facts` as free rows (label and value; add, remove, reorder), and "Nuevo proyecto" asks
+  for an optional "Tipo". "Fotos" is never stored: the site counts it, so the row is read-only and the label is
+  refused, as are repeated labels and empty rows. In 06 each fact is its own line ("Ficha · Tipo").
 - Publishing stays manual: only "Publicar" signs the URLs and calls the Deploy Hook. Every Sanity write outside
   publishing records the document ID in settings.json `unpublished`, and the button turns gold with
   "Publicar · N cambios". A successful deploy clears the IDs that were pending when it started.

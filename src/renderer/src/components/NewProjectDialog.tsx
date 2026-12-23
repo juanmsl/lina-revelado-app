@@ -26,6 +26,7 @@ export const NewProjectDialog = ({ library, categoryId, photos, onClose, onSubmi
   const [category, setCategory] = useState(library.categories.find(c => c._id === categoryId)?.label ?? null);
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
+  const [kind, setKind] = useState('');
   const [summary, setSummary] = useState('');
   const pool = photos?.length ? photos : library.photos;
   const label = (p: Photo) => (pool.filter(o => o.title === p.title).length > 1 ? `${p.title} · ${p.file}` : p.title);
@@ -49,7 +50,16 @@ export const NewProjectDialog = ({ library, categoryId, photos, onClose, onSubmi
       : [];
 
     try {
-      await onSubmit({ categoryId: categoryOf._id, title, subtitle, summary }, ids);
+      await onSubmit(
+        {
+          categoryId: categoryOf._id,
+          title,
+          subtitle,
+          summary,
+          facts: kind.trim() ? [{ label: 'Tipo', value: kind.trim() }] : [],
+        },
+        ids,
+      );
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -94,6 +104,13 @@ export const NewProjectDialog = ({ library, categoryId, photos, onClose, onSubmi
             placeholder='río y selva'
           />
         </div>
+        <Input
+          name='new-project-kind'
+          label='Tipo (opcional)'
+          value={kind}
+          setValue={setKind}
+          placeholder='Paisaje y naturaleza'
+        />
         <Textarea name='new-project-summary' label='Resumen' rows={3} value={summary} setValue={setSummary} />
         {photos === null ? (
           <Typography variant='small' noPadding className='text-smoke'>

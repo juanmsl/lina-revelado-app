@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import { factDocuments } from '../shared/facts';
+
 import { loadLibrary } from './library';
 import { mutate, query } from './sanity';
 
@@ -45,6 +47,7 @@ export const insertProject = async (project: NewProject, photoIds: Array<string>
 
   if (!photoIds.length) throw new Error('El proyecto necesita al menos una foto para su portada.');
 
+  const facts = factDocuments(project.facts);
   const base = slugify(title);
 
   if (!base) throw new Error('El título necesita letras o números.');
@@ -82,7 +85,7 @@ export const insertProject = async (project: NewProject, photoIds: Array<string>
         title,
         subtitle: project.subtitle.trim(),
         summary,
-        facts: [],
+        facts,
         preview: [],
         cover: ref(photoIds[0]),
         gallery,

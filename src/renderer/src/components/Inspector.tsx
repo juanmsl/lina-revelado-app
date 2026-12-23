@@ -6,6 +6,7 @@ import { LuDroplet, LuFileUp, LuLayers, LuLock, LuMaximize2, LuTrash2, LuX } fro
 import { EditForm, required } from './EditForm';
 import { PhotoForm } from './PhotoForm';
 import { PhotoPlace } from './PhotoPlace';
+import { ProjectFacts } from './ProjectFacts';
 import { ShotFacts } from './ShotFacts';
 import { StatusBadge } from './StatusBadge';
 import { WATERMARK_NOTE, WatermarkChoice } from './WatermarkChoice';
@@ -182,6 +183,10 @@ const PhotoInspector = ({
   );
 };
 
+/** The photos of the project page, as the site counts them: cover and gallery, without repeats or the preview. */
+const sitePhotoCount = ({ coverKey, gallery }: Project) =>
+  new Set([...(coverKey ? [coverKey] : []), ...gallery.flatMap(row => row.keys)]).size;
+
 const ProjectInspector = ({ project, library, onSave }: { project: Project; library: Library; onSave: Save }) => {
   const labels = library.categories.map(c => c.label);
   const labelOf = (id: string) => library.categories.find(c => c._id === id)?.label ?? null;
@@ -197,6 +202,7 @@ const ProjectInspector = ({ project, library, onSave }: { project: Project; libr
           subtitle: project.subtitle,
           summary: project.summary,
           category: labelOf(project.categoryId),
+          facts: project.facts,
         }}
         onSubmit={({ category, ...rest }) =>
           onSave({
@@ -220,10 +226,10 @@ const ProjectInspector = ({ project, library, onSave }: { project: Project; libr
           rules={{ required: 'Elige una categoría' }}
         />
         <Textarea.Controller name='summary' label='Resumen' rows={4} rules={required} />
+        <ProjectFacts photoCount={sitePhotoCount(project)} />
       </EditForm>
       <Section title='En el sitio'>
         <Fact label='Dirección' value={`/proyectos/${project.slug}`} />
-        <Fact label='Fotos' value={String(project.photoKeys.length)} />
       </Section>
     </>
   );
@@ -299,7 +305,13 @@ export const Inspector = ({
       onCloseSelection={onCloseSelection}
     />
   ) : project ? (
-    <ProjectInspector key={project._id} project={project} library={library} onSave={onSave} />
+    <ProjectInspector
+      // Facts are saved as a whole list: a form left with old ones (after "Descartar" in 06) would bring them back.
+      key={`${project._id} ${JSON.stringify(project.facts)}`}
+      project={project}
+      library={library}
+      onSave={onSave}
+    />
   ) : category ? (
     <CategoryInspector key={category._id} category={category} onSave={onSave} />
   ) : (

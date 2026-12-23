@@ -158,6 +158,8 @@ The screens follow the Figma file:
   photo, project and category fields; they are saved straight to the published documents in Sanity. The inspector
   switches a photo between "Con marca" and "Sin marca"; a photo without a file gets "Subir archivo", one with it
   "Ver detalle".
+  - **Ficha del proyecto** (inspector of a project): the facts its page shows ("Tipo", "Lugar"…), as free rows to add,
+    remove and reorder. "Fotos" is read-only: the site counts it. "Nuevo proyecto" has an optional "Tipo".
   - **Selección múltiple:** the checkbox of each card, or ⌘/⇧-click. A bar at the bottom moves the selected photos
     to another project ("Mover a…") or uploads them ("Subir N a Cloudinary": asks for the file of each photo without
     one and regenerates the "Cambió" ones, after a confirmation, because it spends credits), or deletes them

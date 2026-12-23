@@ -83,7 +83,7 @@ export type CheckResult = { ok: boolean; checks: Array<Check> };
 export type PlanUsage = { credits: { used: number; limit: number } | null; resources: number; derived: number };
 
 /** A new project: it starts with these photos (Sanity photo IDs, the first is the cover) in its gallery. */
-export type NewProject = { categoryId: string; title: string; subtitle: string; summary: string };
+export type NewProject = { categoryId: string; title: string; subtitle: string; summary: string; facts: Array<Fact> };
 
 export type NewCategory = { label: string; title: string; voice: string; intro?: string };
 
@@ -142,6 +142,9 @@ export type Category = {
   order: number;
 };
 
+/** A row of a project's "Ficha" on the site: "Tipo", "Paisaje y naturaleza". */
+export type Fact = { label: string; value: string };
+
 export type Project = {
   _id: string;
   slug: string;
@@ -151,6 +154,8 @@ export type Project = {
   title: string;
   subtitle: string;
   summary: string;
+  /** The project page's facts, in order, without "Fotos" (the site counts it). */
+  facts: Array<Fact>;
   /** Photo keys: the cover first, then the gallery rows, without repeats (the order of the project page). */
   photoKeys: Array<string>;
   coverKey: string | null;
@@ -178,7 +183,7 @@ export type Library = {
 /** Fields the window can change on each kind of document. */
 export type PhotoPatch = Partial<Pick<Photo, 'title' | 'description' | 'region' | 'watermark' | 'provisional'>> &
   ShotPatch;
-export type ProjectPatch = Partial<Pick<Project, 'title' | 'subtitle' | 'summary' | 'categoryId'>>;
+export type ProjectPatch = Partial<Pick<Project, 'title' | 'subtitle' | 'summary' | 'categoryId' | 'facts'>>;
 export type CategoryPatch = Partial<Pick<Category, 'label' | 'title' | 'voice' | 'intro'>>;
 
 export type EditTarget =
