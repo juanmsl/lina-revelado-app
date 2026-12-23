@@ -405,9 +405,9 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
 - Theme (designed and built 2026-12-08). Figma: the variable mode "Cuarto claro", the component
   "Cambiar tema" (Recursos) in every title bar, and the light copies of 01, 04 and 05.
   - Control: a rail button just above Ajustes (see App rail and grid zoom; until 2026-12-22, an icon button in the
-    title bar). Dark shows the sun, aria-label and Tooltip "Encender la luz"; light shows the moon, "Apagar la luz";
-    `aria-pressed` is true in light. Same wording as the site's light switch. The icon is lucide's moon (react-icons
-    `LuMoon`, `LuSun`).
+    title bar). Dark shows the bulb off, aria-label and Tooltip "Encender la luz"; light shows it on, "Apagar la luz";
+    `aria-pressed` is true in light. Same wording and icons as the site's light switch (react-icons
+    `LuLightbulbOff`, `LuLightbulb`; Figma still shows the sun and moon).
   - The app always starts in the macOS appearance (Juan's choice, 2026-12-08; unlike the site, which starts dark),
     and follows it live if macOS changes while it is open. The button overrides it for the rest of that session;
     the choice is not saved, so the next start follows macOS again.

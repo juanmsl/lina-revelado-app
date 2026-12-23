@@ -1,7 +1,7 @@
 import type { ComponentProps, ComponentType, SVGProps } from 'react';
 
 import { cn } from 'polpo/helpers';
-import { LuImage, LuMoon, LuSettings, LuSun } from 'react-icons/lu';
+import { LuImage, LuLightbulb, LuLightbulbOff, LuSettings } from 'react-icons/lu';
 
 import { toggleTheme, useTheme } from '../../theme';
 
@@ -56,14 +56,14 @@ const PartButton = ({ item, active, onSelect }: { item: Item; active: boolean; o
   />
 );
 
-/** Figma "Cambiar tema": the sun turns the light on, the moon turns it off. */
+/** Figma "Cambiar tema", with the bulb of the site's light switch: off in dark, on in light. */
 const ThemeButton = () => {
   const light = useTheme() === 'light';
   const label = light ? 'Apagar la luz' : 'Encender la luz';
 
   return (
     <RailButton
-      icon={light ? LuMoon : LuSun}
+      icon={light ? LuLightbulb : LuLightbulbOff}
       label='Luz'
       onClick={() => void toggleTheme()}
       aria-label={label}

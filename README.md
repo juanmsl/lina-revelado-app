@@ -216,7 +216,7 @@ The screens follow the Figma file:
   photo leaves every gallery and preview (rows left empty are dropped), the new cover is set and the document is
   deleted; only then are the original and its versions deleted in Cloudinary (`invalidate`). If that last step
   fails, the app says so: the file is orphaned but the site stays consistent.
-- **Tema (Cuarto oscuro / Cuarto claro):** the app starts in the macOS appearance and follows it live. The sun/moon
+- **Tema (Cuarto oscuro / Cuarto claro):** the app starts in the macOS appearance and follows it live. The bulb
   button of the rail, above Ajustes ("Encender la luz" / "Apagar la luz") switches rooms until the app closes (not saved).
   The main process owns the choice (`nativeTheme.themeSource`); the CSS only reads `prefers-color-scheme` (light
   palette in `index.css`). Photos and the watermark preview look the same in both; dialogs dim with the
