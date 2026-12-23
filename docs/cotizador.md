@@ -44,7 +44,7 @@ summary or the selected quote). Actions sit in a bar at the bottom of the conten
 | --- | --- |
 | 01 · Presupuestos | List: title with count, summary line, filter chips, "Más recientes", table (N.º, client and service, event date, total, status). The inspector shows the selected quote: event, price (precio, costo total, te quedan, anticipo), activity, "Seguir editando", "Descargar PDF". |
 | 02 · Presupuestos — primera vez | Empty state: "Todavía no hay presupuestos / empieza por el tipo de sesión", "Revisar mis tarifas", "Crear el primer presupuesto". |
-| 03 · 1 Servicio | Eight cards: Boda, Retrato, Moda, Producto, Arquitectura, Paisaje, Naturaleza (template with N concepts and base price) and "En blanco". Inspector: the template's rubros and base/suggested price, "Editar la plantilla en Tarifas". |
+| 03 · 1 Servicio | A card with its photo per service on in Sanity (Figma still shows the first 7, with gradients; template with N concepts and base price) and "En blanco". Inspector: the template's rubros and base/suggested price, "Editar la plantilla en Tarifas". |
 | 04 · 2 Cliente y evento | Nombres, correo, WhatsApp, cómo llegaron; fecha, lugar, horas de cobertura, invitados, entrega; "Momentos que se cubren" chips. Inspector: summary and estimated price. |
 | 05 · 3 Costos | Rubros (number, serif title, subtotal) with editable rows (component "Fila de costo": concept + detail, quantity stepper, unit, unit value, subtotal, menu), "+ Agregar concepto" per rubro. Inspector: cost per rubro, costo directo, "Agregar rubro". |
 | 06 · 4 Precio | Imprevistos and Margen (slider + value + amount), Redondear (No / 50.000 / 100.000 / 500.000), Descuento, Cobrar IVA (19 %, off), Anticipo (30 / 50 / 100 %), Validez (15 / 30 / 60 días). Inspector: the calculation, price for the client, payments, and "Te quedan $ … · N % del precio después de costos. Solo lo ves tú." |
@@ -52,7 +52,7 @@ summary or the selected quote). Actions sit in a bar at the bottom of the conten
 | 08 · Enviar por correo | Dialog over 07: Para, Asunto, Mensaje, the attachment, "Cancelar" / "Enviar propuesta". Sent from contacto@linanieto.com. |
 | 09 · Propuesta enviada | Confirmation: to whom and when, where the PDF was saved, status Enviado, expiry, "Recordarme hacer seguimiento el 23 dic…" switch, "Abrir la carpeta", "Ver el presupuesto", "Volver a presupuestos". |
 | 10 · Presupuesto 2026-014 — detalle | Header with status pill, "Duplicar", "Editar", "Marcar aceptado"; the PDF as sent with "Descargar de nuevo", "Reenviar", "Abrir la carpeta". Inspector: money (precio, anticipo pendiente, saldo, te quedan), "Registrar un pago", activity timeline. |
-| 11 · Tarifas | Service chips; the selected service's rubros and concepts with default quantities and values (same "Fila de costo"). Inspector: default Imprevistos, Margen, Anticipo, Redondeo, Validez; base and suggested price; "Duplicar servicio". Changes apply only to new quotes. |
+| 11 · Tarifas | Service chips; the selected service's rubros and concepts with default quantities and values (same "Fila de costo"). Inspector: default Imprevistos, Margen, Anticipo, Redondeo, Validez; base and suggested price (Figma's "Duplicar servicio" is gone, see Services from Sanity). Changes apply only to new quotes. |
 | 12 · Datos del PDF | Tus datos (name in the PDF, email, WhatsApp, Instagram), El PDF (default theme, numbering, save folder, default validity), Envío (send-from address "Conectado", WhatsApp message switch). Inspector: small preview of the PDF. |
 | PDF · Propuesta para la pareja (Cuarto claro) | 1240 × 1754 (A4). Header "Lina Nieto · FOTOGRAFÍA" + number and dates; "Propuesta / para la boda de Ana & Luis"; intro; facts (fecha, lugar, cobertura, entrega); "Qué incluye" (rubros in plain words, no prices); "Inversión total" with anticipo and saldo; conditions; signature lines; footer with contact. Built with the variables in mode "Cuarto claro". |
 
@@ -185,8 +185,8 @@ open questions asked first.
   status; it stores `step` and `reached` so "Seguir editando" opens where Lina left off (older drafts open at Precio).
 - **Deleting:** "Eliminar borrador" in 01's inspector, drafts only, after a confirmation; the number is never reused.
   "Seguir editando" works for drafts only; editing an Enviado is stage 4.
-- **Service step:** a card per Tarifas service (copies included; an empty one says "Sin conceptos") plus "En blanco"
-  (no rubros, Boda's defaults, saved as "Sin plantilla", dashed swatch). Changing the service of an existing draft
+- **Service step:** a card with its photo per service on in Sanity (an empty one says "Sin conceptos") plus "En blanco"
+  (no rubros, Boda's defaults, saved as "Sin plantilla", dashed box). Changing the service of an existing draft
   asks first and replaces its costs and price (activity "Cambió a la plantilla X"); client and event stay.
 - **Client step:** one row per person (Nombre, Apellido; "+ Agregar persona", up to 6). Only one name is required to
   continue; email, WhatsApp, date and place are optional (no date shows "Sin fecha" in the list). Boda (or a service
