@@ -113,7 +113,7 @@ src/
                    Tarifas and the wizard), wizard/ (QuoteWizard with autosave, WizardSidebar and one file per
                    step with its inspector: ServiceStep, ClientStep, CostsStep, PriceStep, PdfStep), SentPage (09),
                    QuoteDetail (10, payments), EmailDialog (08), StudioPage (12), useStudio, proposal/ (ProposalDocument, its preview and the print page)
-    src/components rail/ (AppRail, with the light switch), TitleBar, GridZoomControl, Sidebar, PhotoCard, StatusBadge, Inspector, EditForm and PhotoForm (shared by 01 and
+    src/components rail/ (AppRail, with Recargar and the light switch), TitleBar, GridZoomControl, Sidebar, PhotoCard, StatusBadge, Inspector, EditForm and PhotoForm (shared by 01 and
                    02), ShotDataCard ("Datos de toma" in 02), dialogs (Dialog and its uses, PublishDialog for 06), ProgressPanel, WatermarkCard;
                    versions/ (02) and settings/ (04)
 ```

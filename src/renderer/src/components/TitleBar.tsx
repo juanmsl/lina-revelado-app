@@ -1,7 +1,7 @@
 import { Button, Input, Typography } from 'polpo/components';
 import { cn } from 'polpo/helpers';
 import { useEffect, useRef } from 'react';
-import { LuGlobe, LuPlus, LuRefreshCw, LuSearch } from 'react-icons/lu';
+import { LuGlobe, LuPlus, LuSearch } from 'react-icons/lu';
 
 import type { SettingsView } from '../../../shared/api';
 
@@ -9,8 +9,6 @@ type Props = {
   settings: SettingsView | null;
   search: string;
   setSearch: (value: string) => void;
-  onRefresh: () => void;
-  isRefreshing: boolean;
   /** Ajustes is open: the photo controls are disabled. */
   settingsOpen: boolean;
   /** Fotos is the part on screen (⌘K only focuses this search then). */
@@ -31,8 +29,6 @@ export const TitleBar = ({
   settings,
   search,
   setSearch,
-  onRefresh,
-  isRefreshing,
   settingsOpen,
   active,
   onImport,
@@ -111,19 +107,6 @@ export const TitleBar = ({
         >
           <LuGlobe />{' '}
           {unpublished ? `Publicar · ${unpublished} ${unpublished === 1 ? 'cambio' : 'cambios'}` : 'Publicar'}
-        </Button>
-        <Button
-          color='primary'
-          variant='outlined'
-          size='small'
-          forIcon
-          aria-label='Volver a leer Sanity y Cloudinary'
-          title='Volver a leer Sanity y Cloudinary'
-          onClick={onRefresh}
-          isLoading={isRefreshing}
-          disabled={settingsOpen}
-        >
-          <LuRefreshCw />
         </Button>
       </div>
     </header>
