@@ -314,5 +314,5 @@ Revelado file is the one to build from.
   in the sidebar only while it has quotes, which keep working ("Volver a crear el servicio" in its "···"). Making it
   again with the same name brings its template back, as Boda did when Juan added it to Personas (2026-12-22).
 - Every list of the Cotizador (new-quote cards, sidebar, Tarifas) shows them alphabetically (Juan, 2026-12-23), with
-  "En blanco" last. The site keeps the order of the categories (`byName`, only for showing: `rates.json` is not sorted).
+  "En blanco" last. The site does the same (`byName`, only for showing: `rates.json` is not sorted).
 - The photo is the library's preview. Without one (no Cloudinary, offline, deleted) the box shows a muted icon.

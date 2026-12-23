@@ -1,5 +1,5 @@
 import { newService } from './quote-templates.ts';
-import { FIRST_KEY } from './service.ts';
+import { FIRST_KEY, serviceIdentity } from './service.ts';
 
 import type { Category } from './api';
 import type { ServiceRates } from './quotes';
@@ -10,9 +10,12 @@ import type { ServiceRates } from './quotes';
  */
 export type ServiceCategory = Pick<Category, '_id' | 'key' | 'label' | 'services'>;
 
-/** The service of Sanity a template is linked to. Links made when a category had only one have no key. */
+/**
+ * The service of Sanity a template is linked to, the same after it moves to another category. Links made when a category
+ * had only one have no key.
+ */
 export const linkOf = ({ categoryId, serviceKey }: Pick<ServiceRates, 'categoryId' | 'serviceKey'>) =>
-  categoryId ? `${categoryId} ${serviceKey ?? FIRST_KEY}` : null;
+  categoryId ? serviceIdentity(categoryId, serviceKey ?? FIRST_KEY) : null;
 
 /** The built-in services (before they came from Sanity) that each category takes over, with their quotes. */
 const BUILT_IN: Record<string, string> = {

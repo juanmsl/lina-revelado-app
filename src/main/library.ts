@@ -1,9 +1,9 @@
 import { factDocuments } from '../shared/facts';
-import { serviceDocuments, servicesOf, type StoredServices } from '../shared/service';
+import { serviceDocuments, serviceIdentity, servicesError, servicesOf, type StoredServices } from '../shared/service';
 
 import { configure, photoPublicId, signedUrl, uploadedPhotoIds } from './cloudinary';
 import { syncRates } from './quotes';
-import { patch, query } from './sanity';
+import { mutate, patch, query } from './sanity';
 import { markChanged, readPlain } from './settings';
 
 import type {
@@ -156,26 +156,62 @@ const originalShot = async (id: string, changes: PhotoPatch): Promise<{ shotOrig
   return hasOriginal ? {} : { shotOriginal: clean(shot) };
 };
 
-/**
- * The services of a category as they are saved: the whole list, and nothing left in the old `service`. The site's
- * build needs at least one service on and no two with the same title, so that is checked here too.
- */
-const servicesPatch = async (id: string, services: Array<CategoryService>) => {
+/** The services of every category, by its ID, as they are in Sanity now. */
+const savedServices = async () => {
   const saved = await query<Array<StoredServices & { _id: string }>>(
     '*[_type == "category"]{ _id, service, services }',
   );
-  const on = (list: Array<CategoryService>) => list.filter(service => service.enabled);
-  const others = saved.filter(category => category._id !== id).flatMap(category => servicesOf(category));
-  const documents = serviceDocuments(
-    services,
-    others.map(service => service.title),
-  );
 
-  if (!on([...others, ...services]).length) {
+  return new Map(saved.map(category => [category._id, servicesOf(category)]));
+};
+
+/**
+ * Saves the whole lists of services of some categories, in one transaction, and leaves nothing in the old `service`.
+ * The site's build needs at least one service on and no two with the same title, so that is checked here too.
+ */
+const saveServices = async (
+  saved: Map<string, Array<CategoryService>>,
+  changed: Map<string, Array<CategoryService>>,
+) => {
+  const others = [...saved].filter(([id]) => !changed.has(id)).flatMap(([, services]) => services);
+  const next = [...changed.values()].flat();
+
+  if (![...others, ...next].some(service => service.enabled)) {
     throw new Error('Tiene que quedar al menos un servicio en el portafolio: muestra otro antes de quitar este.');
   }
 
-  return { services: documents.length ? documents : null, service: null };
+  const error = servicesError(
+    next,
+    others.map(service => service.title),
+  );
+
+  if (error) throw new Error(error);
+
+  await mutate(
+    [...changed].map(([id, services]) => ({
+      patch: services.length
+        ? { id, set: { services: serviceDocuments(services) }, unset: ['service'] }
+        : { id, unset: ['service', 'services'] },
+    })),
+  );
+};
+
+const moveService = async (fromId: string, toId: string, service: CategoryService) => {
+  const saved = await savedServices();
+  const from = saved.get(fromId);
+  const to = saved.get(toId);
+
+  if (!to || !from?.some(s => s.key === service.key)) {
+    throw new Error('El servicio o la categoría ya no están en Sanity: recarga e intenta de nuevo.');
+  }
+
+  await saveServices(
+    saved,
+    new Map([
+      [fromId, from.filter(s => s.key !== service.key)],
+      [toId, [...to, { ...service, key: serviceIdentity(fromId, service.key) }]],
+    ]),
+  );
 };
 
 /** Saves one edit in Sanity and reads the library again. */
@@ -191,7 +227,11 @@ export const edit = async (target: EditTarget) => {
   } else if (target.type === 'category') {
     const { services, ...fields } = target.patch;
 
-    await patch(target.id, { ...fields, ...(services ? await servicesPatch(target.id, services) : {}) });
+    if (services) await saveServices(await savedServices(), new Map([[target.id, services]]));
+
+    if (Object.keys(fields).length) await patch(target.id, fields);
+  } else if (target.type === 'service') {
+    await moveService(target.id, target.toId, target.service);
   } else {
     await patch(target.id, target.patch, await originalShot(target.id, target.patch));
 

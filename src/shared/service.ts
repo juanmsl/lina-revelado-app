@@ -23,6 +23,13 @@ export type StoredServices = {
 /** The key of the service that was in `service`: it keeps it in the list, so it is still the same one. */
 export const FIRST_KEY = 'main';
 
+/**
+ * What identifies a service in every category, so it is still the same one after moving to another: its key, or for
+ * the key all the first ones share, one with its category. A moved service takes this as its key.
+ */
+export const serviceIdentity = (categoryId: string, key: string) =>
+  key === FIRST_KEY ? `${categoryId.replace(/^category-/, '')}-${FIRST_KEY}` : key;
+
 /** The email of /cotizar and Tarifas cut longer names. */
 const TITLE_MAX = 60;
 

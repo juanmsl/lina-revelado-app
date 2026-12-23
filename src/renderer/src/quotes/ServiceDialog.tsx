@@ -61,7 +61,8 @@ export const ServiceDialog = ({ library, editing, name = '', onSave, onClose }: 
   const labelOf = (photo: Photo) =>
     photos.filter(p => p.title === photo.title).length > 1 ? `${photo.title} · ${photo.file}` : photo.title;
   const photo = photos.find(p => p._id === service.photoId);
-  const changed = !editing || JSON.stringify(service) !== JSON.stringify(editing.service);
+  const moved = editing !== null && category?._id !== editing.category._id;
+  const changed = !editing || moved || JSON.stringify(service) !== JSON.stringify(editing.service);
 
   const submit = async () => {
     if (!category) {
@@ -83,11 +84,15 @@ export const ServiceDialog = ({ library, editing, name = '', onSave, onClose }: 
     setBusy(true);
 
     try {
-      await saveServices(
-        onSave,
-        category,
-        editing ? category.services.map(s => (s.key === service.key ? service : s)) : [...category.services, service],
-      );
+      if (moved) await onSave({ type: 'service', id: editing.category._id, toId: category._id, service });
+      else {
+        await saveServices(
+          onSave,
+          category,
+          editing ? category.services.map(s => (s.key === service.key ? service : s)) : [...category.services, service],
+        );
+      }
+
       onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -99,7 +104,6 @@ export const ServiceDialog = ({ library, editing, name = '', onSave, onClose }: 
     <Dialog
       id='service'
       title={editing ? 'Editar servicio' : 'Nuevo servicio'}
-      note={editing ? `Categoría: ${editing.category.label}` : undefined}
       isOpen
       onClose={() => !busy && onClose()}
       error={error}
@@ -130,19 +134,17 @@ export const ServiceDialog = ({ library, editing, name = '', onSave, onClose }: 
           setValue={title => set({ title })}
           placeholder='Boda'
         />
-        {!editing && (
-          <Select
-            name='service-category'
-            label='Categoría'
-            placeholder='Elige una categoría'
-            options={library.categories.map(c => c.label)}
-            value={category?.label ?? null}
-            setValue={label => {
-              setError(null);
-              setCategory(library.categories.find(c => c.label === label) ?? null);
-            }}
-          />
-        )}
+        <Select
+          name='service-category'
+          label='Categoría'
+          placeholder='Elige una categoría'
+          options={library.categories.map(c => c.label)}
+          value={category?.label ?? null}
+          setValue={label => {
+            setError(null);
+            setCategory(library.categories.find(c => c.label === label) ?? null);
+          }}
+        />
         <div className='flex items-end gap-3'>
           <div className='min-w-0 flex-1'>
             <Select

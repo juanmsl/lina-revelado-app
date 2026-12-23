@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 
 import { byName, syncServices, withTemplates, type ServiceCategory } from './quote-services.ts';
 import { DEFAULT_SERVICES } from './quote-templates.ts';
+import { serviceIdentity } from './service.ts';
 
 const service = (key: string, title: string, enabled = true) => ({
   key,
@@ -77,6 +78,24 @@ describe('the services of the Cotizador', () => {
       ['retrato', 'Retrato y eventos'],
       ['boda', 'Bodas'],
     ]);
+  });
+
+  test('one that moves to another category, with a new name, keeps its template', () => {
+    const [landscape, people] = CATEGORIES;
+    const synced = syncServices(DEFAULT_SERVICES, CATEGORIES);
+    const key = serviceIdentity('category-people', 'main');
+    const moved = [
+      { ...landscape, services: [...landscape.services, service(key, 'Parejas')] },
+      { ...people, services: [] },
+    ];
+    const after = syncServices(synced, moved);
+
+    assert.deepEqual(offered(after), [
+      ['paisaje', 'Paisaje y naturaleza'],
+      ['retrato', 'Parejas'],
+    ]);
+    // And back, as when the change is discarded.
+    assert.deepEqual(offered(syncServices(after, CATEGORIES)), offered(synced));
   });
 
   test('one that is not on the site is still a service here', () => {

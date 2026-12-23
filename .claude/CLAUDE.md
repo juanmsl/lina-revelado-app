@@ -231,8 +231,8 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
   refused, as are repeated labels and empty rows. In 06 each fact is its own line ("Ficha · Tipo").
 - Services (2026-12-23, `shared/service.ts`, `quotes/ServiceDialog.tsx`; no Figma frame): managed in the Cotizador, not
   in the category inspector any more (Juan's choice). "+" next to POR SERVICIO creates one; the "···" of each row (on
-  hover) and "Editar servicio" in Tarifas edit it; it can be deleted. Fields: title, category (only when creating),
-  photo (any of the library, its category's first), description and "Mostrar en el portafolio" (off for a new one).
+  hover) and "Editar servicio" in Tarifas edit it; it can be deleted. Fields: title, category, photo
+  (any of the library, its category's first), description and "Mostrar en el portafolio" (off for a new one).
   The Cotizador uses every service; the switch only decides whether linanieto.com shows it (/servicios and /cotizar,
   after publishing), and the sidebar marks the hidden ones with a crossed-out eye.
   - Sanity: they stay in each category's `services: [{ _key, enabled, title, description, photo }]` (`enabled` is the
@@ -240,7 +240,9 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
     (as the key `main`) and moves to the list the first time the category's services are saved.
   - Titles never repeat; the description and the photo are only required to show it. At least one stays on the site,
     because its build fails otherwise. The photo of one on the site cannot be deleted; a hidden one loses it.
-  - The site's order is the categories' and then the list's; there is no control to reorder the list now.
+  - Changing the category moves it in one transaction (`EditTarget` `service`) and keeps its template: `serviceIdentity`
+    is the same in both. "Descartar" in 06 discards both categories together.
+  - The site lists them alphabetically, like the Cotizador (Juan, 2026-12-23), so the order of the list means nothing.
   - Used with real data: Juan added Boda to Personas (2026-12-22, with the previous interface).
 - Publishing stays manual: only "Publicar" signs the URLs and calls the Deploy Hook. Every Sanity write outside
   publishing records the document ID in settings.json `unpublished`, and the button turns gold with

@@ -200,7 +200,9 @@ export type CategoryPatch = Partial<Pick<Category, 'label' | 'title' | 'voice' |
 export type EditTarget =
   | { type: 'photo'; id: string; patch: PhotoPatch }
   | { type: 'project'; id: string; patch: ProjectPatch }
-  | { type: 'category'; id: string; patch: CategoryPatch };
+  | { type: 'category'; id: string; patch: CategoryPatch }
+  /** Moves a service from category `id` to `toId`, saving its other changes too. */
+  | { type: 'service'; id: string; toId: string; service: CategoryService };
 
 /** Every size the site asks for, signed (the site's PhotoUrls in lina-nieto/build/photos-plugin.ts). */
 export type PhotoUrls = Record<'page' | 'tiny' | 'small' | 'thumb' | 'large' | 'full' | 'view', string>;
