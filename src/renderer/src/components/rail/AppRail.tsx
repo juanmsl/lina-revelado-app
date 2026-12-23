@@ -1,7 +1,7 @@
 import type { ComponentProps, ComponentType, SVGProps } from 'react';
 
 import { cn } from 'polpo/helpers';
-import { LuImage, LuLightbulb, LuLightbulbOff, LuSettings } from 'react-icons/lu';
+import { LuImage, LuLightbulb, LuLightbulbOff, LuRefreshCw, LuSettings } from 'react-icons/lu';
 
 import { toggleTheme, useTheme } from '../../theme';
 
@@ -12,6 +12,9 @@ import type { AppPart } from '../../../../shared/api';
 type Props = {
   active: AppPart;
   onSelect: (part: AppPart) => void;
+  /** Reads Sanity and Cloudinary again: only for Fotos. */
+  onRefresh: () => void;
+  isRefreshing: boolean;
 };
 
 type Item = { part: AppPart; label: string; shortcut: string; icon: ComponentType<SVGProps<SVGSVGElement>> };
@@ -27,18 +30,28 @@ type RailButtonProps = Omit<ComponentProps<'button'>, 'className' | 'children' |
   icon: Item['icon'];
   label: string;
   active?: boolean;
+  /** Its icon turns while it works. */
+  busy?: boolean;
 };
 
-const RailButton = ({ icon: Icon, label, active = false, ...props }: RailButtonProps) => (
+const RailButton = ({ icon: Icon, label, active = false, busy = false, ...props }: RailButtonProps) => (
   <button
     type='button'
     className={cn(
       'flex w-12 flex-col items-center gap-1 rounded-lg pt-2 pb-1.5 transition-colors',
-      active ? 'bg-raised' : 'hover:bg-raised/60',
+      active ? 'bg-raised' : 'enabled:hover:bg-raised/60',
+      !busy && 'disabled:opacity-40',
     )}
+    aria-busy={busy || undefined}
     {...props}
   >
-    <Icon className={cn('size-[1.125rem]', active ? 'text-gold' : 'text-smoke')} />
+    <Icon
+      className={cn(
+        'size-[1.125rem]',
+        active ? 'text-gold' : 'text-smoke',
+        busy && 'animate-spin motion-reduce:animate-none',
+      )}
+    />
     <span className={cn('font-code text-[0.5625rem] font-medium', active ? 'text-foreground' : 'text-smoke')}>
       {label}
     </span>
@@ -75,9 +88,9 @@ const ThemeButton = () => {
 
 /**
  * Figma "Riel de apps": the 60 px column at the far left that switches between Fotos (Revelado) and Cotizar (the
- * Cotizador), with the light switch and the global Ajustes at the bottom.
+ * Cotizador), with Recargar, the light switch and the global Ajustes at the bottom.
  */
-export const AppRail = ({ active, onSelect }: Props) => (
+export const AppRail = ({ active, onSelect, onRefresh, isRefreshing }: Props) => (
   <nav
     aria-label='Apps'
     className='flex w-15 shrink-0 flex-col items-center gap-1.5 border-r border-border bg-background py-3.5'
@@ -86,6 +99,15 @@ export const AppRail = ({ active, onSelect }: Props) => (
       <PartButton key={item.part} item={item} active={active === item.part} onSelect={onSelect} />
     ))}
     <div className='flex-1' />
+    <RailButton
+      icon={LuRefreshCw}
+      label='Recargar'
+      busy={isRefreshing}
+      disabled={isRefreshing || active !== 'photos'}
+      onClick={onRefresh}
+      aria-label='Recargar: volver a leer Sanity y Cloudinary'
+      title='Volver a leer Sanity y Cloudinary'
+    />
     <ThemeButton />
     <PartButton item={SETTINGS} active={active === 'settings'} onSelect={onSelect} />
   </nav>

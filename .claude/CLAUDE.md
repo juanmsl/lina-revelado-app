@@ -213,7 +213,7 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
     `components/dialog-keys.ts` (`useEscape`, and `focusCancel` for the initial focus); the other dialogs do not yet.
   - Ask Juan before deleting real photos while testing.
 - Matching Figma (`fix/match-figma`, 2026-12-07): every screen follows the Figma frames. Kept on purpose beyond
-  Figma: Publicar and Recargar in the title bar, "Sin proyecto" in the sidebar, and Lugar, Altitud, Provisional,
+  Figma: Publicar in the title bar, Recargar in the rail, "Sin proyecto" in the sidebar, and Lugar, Altitud, Provisional,
   Datos de toma and "Guardar en Sanity" in the photo inspector.
 - "Cambió": a photo whose watermark choice changed after its versions were made. Kept on this computer only
   (settings.json `changed`, photo IDs), set when the inspector's Con/Sin marca changes, cleared when the photo is
@@ -456,7 +456,8 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
       primer presupuesto" and the sidebar items are disabled (Polpo's disabled look, like the rest of the app).
   - The gear leaves the title bar of every screen (Revelado and Cotizador); "Cambiar tema" was the last
     control there until 2026-12-22, when Juan moved it to the rail, just above Ajustes (label "Luz"; the Figma frames
-    still show it in the title bar). 04 · Configuración opens from the rail's "Ajustes" (active there) and is global.
+    still show it in the title bar). "Recargar" (read Sanity and Cloudinary again) moved there too, above Luz; it is
+    disabled outside Fotos. 04 · Configuración opens from the rail's "Ajustes" (active there) and is global.
     Its "Volver a la biblioteca" is gone (Juan, 2026-12-16), although the Figma frame still shows it. The Cotizador's
     "Datos del PDF" stayed in the Cotizador's sidebar (stage 5).
   - Grid: the rail takes 60 px, so the photo cards shrink to keep 4 columns in 714 px: 162 px wide, thumbnail 190 px

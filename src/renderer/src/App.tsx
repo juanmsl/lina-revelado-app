@@ -354,8 +354,6 @@ export const App = () => {
             settings={settings}
             search={search}
             setSearch={setSearch}
-            onRefresh={() => void refresh()}
-            isRefreshing={load.status === 'loading'}
             settingsOpen={showSettings}
             active={photosShown}
             onImport={() => void importPhotos()}
@@ -382,7 +380,12 @@ export const App = () => {
           </div>
         ) : null}
         <div className='flex min-h-0 flex-1'>
-          <AppRail active={showSettings ? 'settings' : part} onSelect={select} />
+          <AppRail
+            active={showSettings ? 'settings' : part}
+            onSelect={select}
+            onRefresh={() => void refresh()}
+            isRefreshing={load.status === 'loading'}
+          />
           {/* Fotos stays mounted while another part is shown, so it comes back as it was. */}
           <div className={cn('flex min-w-0 flex-1', !photosShown && 'hidden')}>
             <Sidebar
