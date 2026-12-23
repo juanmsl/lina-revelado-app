@@ -1,4 +1,5 @@
 import { factDocuments } from '../shared/facts';
+import { NO_SERVICE, serviceDocument } from '../shared/service';
 
 import { configure, photoPublicId, signedUrl, uploadedPhotoIds } from './cloudinary';
 import { patch, query } from './sanity';
@@ -6,6 +7,7 @@ import { markChanged, readPlain } from './settings';
 
 import type {
   Category,
+  CategoryService,
   EditTarget,
   Fact,
   Library,
@@ -24,7 +26,8 @@ import type {
  */
 const LIBRARY_QUERY = `{
   "categories": *[_type == "category"] | order(order asc) {
-    _id, key, "slug": slug.current, label, title, voice, intro, order
+    _id, key, "slug": slug.current, label, title, voice, intro, order,
+    "service": service{ enabled, title, description, "photoId": photo._ref }
   },
   "projects": *[_type == "project"] | order(order asc) {
     _id, "slug": slug.current, order, "categoryId": category._ref, title, subtitle, summary,
@@ -42,6 +45,8 @@ const LIBRARY_QUERY = `{
 }`;
 
 type RawRow = { _key: string; keys?: Array<string | null> | null };
+
+type RawCategory = Omit<Category, 'service'> & { service?: Partial<CategoryService> | null };
 
 type RawProject = Omit<Project, 'photoKeys' | 'facts' | 'gallery' | 'preview' | 'blueToColorKey'> & {
   facts?: Array<Partial<Record<keyof Fact, string | null>>> | null;
@@ -72,7 +77,7 @@ const projectKeys = ({ coverKey, gallery, preview }: RawProject) => {
 
 export const loadLibrary = async (): Promise<Library> => {
   const warnings: Array<string> = [];
-  const raw = await query<{ categories: Array<Category>; projects: Array<RawProject>; photos: Array<RawPhoto> }>(
+  const raw = await query<{ categories: Array<RawCategory>; projects: Array<RawProject>; photos: Array<RawPhoto> }>(
     LIBRARY_QUERY,
   );
 
@@ -102,7 +107,7 @@ export const loadLibrary = async (): Promise<Library> => {
   });
 
   return {
-    categories: raw.categories.map(clean),
+    categories: raw.categories.map(c => ({ ...clean(c), service: { ...NO_SERVICE, ...clean(c.service ?? {}) } })),
     projects: raw.projects.map(p => ({
       ...clean(p),
       facts: (p.facts ?? []).map(f => ({ label: f.label ?? '', value: f.value ?? '' })),
@@ -140,6 +145,21 @@ const originalShot = async (id: string, changes: PhotoPatch): Promise<{ shotOrig
   return hasOriginal ? {} : { shotOriginal: clean(shot) };
 };
 
+/** The site's build needs at least one service: the last one on cannot be turned off. */
+const keepOneService = async (id: string) => {
+  const { on, others } = await query<{ on: boolean | null; others: number }>(
+    `{
+      "on": *[_id == $id][0].service.enabled,
+      "others": count(*[_type == "category" && _id != $id && service.enabled == true])
+    }`,
+    { id },
+  );
+
+  if (on && !others) {
+    throw new Error('Es el único servicio de linanieto.com/servicios: ofrece otra categoría antes de quitarlo.');
+  }
+};
+
 /** Saves one edit in Sanity and reads the library again. */
 export const edit = async (target: EditTarget) => {
   if (target.type === 'project') {
@@ -150,11 +170,17 @@ export const edit = async (target: EditTarget) => {
       ...(categoryId ? { category: { _type: 'reference', _ref: categoryId } } : {}),
       ...(facts ? { facts: factDocuments(facts) } : {}),
     });
+  } else if (target.type === 'category') {
+    const { service, ...fields } = target.patch;
+
+    if (service && !service.enabled) await keepOneService(target.id);
+
+    await patch(target.id, { ...fields, ...(service ? { service: serviceDocument(service) } : {}) });
   } else {
-    await patch(target.id, target.patch, target.type === 'photo' ? await originalShot(target.id, target.patch) : {});
+    await patch(target.id, target.patch, await originalShot(target.id, target.patch));
 
     // A new watermark choice leaves the photo's versions stale until they are made again.
-    if (target.type === 'photo' && target.patch.watermark !== undefined) await markChanged([target.id], true);
+    if (target.patch.watermark !== undefined) await markChanged([target.id], true);
   }
 
   return loadLibrary();

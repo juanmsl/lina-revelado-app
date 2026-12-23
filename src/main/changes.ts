@@ -1,4 +1,5 @@
 import { factChanges } from '../shared/facts';
+import { serviceChanges } from '../shared/service';
 import { cameraChange, positionText } from '../shared/shot';
 
 import { regeneratePhoto } from './cloudinary';
@@ -181,6 +182,14 @@ const fieldsOf = (type: string, before: Doc, after: Doc, names: Names): Array<Ch
       continue;
     }
 
+    if (name === 'service') {
+      const lines = serviceChanges(before.service, after.service, id => photoName(names, id));
+
+      fields.push(...lines.map(l => ({ ...l, before: l.before && shorten(l.before), after: shorten(l.after) })));
+
+      continue;
+    }
+
     if (name === 'camera') {
       const camera = cameraChange((before as ShotData).camera, (after as ShotData).camera);
 
@@ -339,6 +348,15 @@ const build = async (): Promise<{ entries: Array<Entry> }> => {
         if (fieldNames.includes('width') || fieldNames.includes('height')) {
           discard = 'no';
           note = 'El archivo se reemplazó en Cloudinary: no se puede volver al anterior.';
+        }
+      }
+
+      if (type === 'category') {
+        const photo = (before.service as { photo?: Ref } | undefined)?.photo?._ref;
+
+        if (photo && !live.has(photo)) {
+          discard = 'no';
+          note = 'La foto que tenía su servicio se eliminó: no se puede volver a como estaba.';
         }
       }
 
