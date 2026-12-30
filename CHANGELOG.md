@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.5.2 · 2026-12-30
+
+## What's Changed
+* Do not leave content the site cannot build by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/62
+
+
+**Full Changelog**: https://github.com/juanmsl/lina-revelado-app/compare/v0.5.1...v0.5.2
+
 ## v0.5.1 · 2026-12-30
 
 ## What's Changed
