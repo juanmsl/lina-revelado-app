@@ -134,7 +134,7 @@ Juan's plan (2026-12-16): one PR per stage, each started only after the previous
 open questions asked first.
 
 1. **Built (2026-12-16, `feat/app-rail`, merged as #36).** App rail, global Ajustes, gear out of the title bar, grid zoom in
-   Revelado (see `.claude/CLAUDE.md` → Decisions → App rail and grid zoom), and Cotizar as a skeleton: its title
+   Revelado (see `decisions.md` → App rail and grid zoom), and Cotizar as a skeleton: its title
    bar, its sidebar (counts at 0, no month card) and 02's empty state, with every action disabled
    (`src/renderer/src/quotes/`).
 2. **Built (2026-12-16, `feat/quotes-data`, merged as #37).** Data layer in the main process (`src/main/quotes.ts`: `quotes.json`
