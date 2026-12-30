@@ -85,6 +85,7 @@ src/
     index.ts      window (hidden-inset title bar) and IPC handlers
     menu.ts       the app menu: ⌘1 Fotos, ⌘2 Cotizar, ⌘, Ajustes, ⌘+ / ⌘− photo size
     settings.ts   settings.json + secrets.json (encrypted with safeStorage)
+    cloudinary-error.ts the reason in a failure of the Cloudinary SDK, as a real Error (pure, tested)
     cloudinary.ts names shared with the site (lina/photos, lina/watermark, lina_*), checks, signed URLs
     sanity.ts     GROQ queries and mutations over HTTP, checks
     library.ts    categories, projects and photos + Cloudinary status and thumbnails; edits

@@ -1,4 +1,5 @@
-import { configure, deletePhotoFiles, errorText } from './cloudinary';
+import { configure, deletePhotoFiles } from './cloudinary';
+import { errorText } from './cloudinary-error';
 import { loadLibrary } from './library';
 import { PROJECT_REFS, deletionMutations, type Referrer } from './project-patches';
 import { mutate, query } from './sanity';

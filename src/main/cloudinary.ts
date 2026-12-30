@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { v2 as cloudinary } from 'cloudinary';
 
+import { CloudinaryError, ask, errorText } from './cloudinary-error';
 import { parseCloudinaryUrl, readPlain, readSecrets, updatePlain } from './settings';
 import { watermarkGeometry, watermarkTileSvg } from './watermark';
 
@@ -132,13 +133,15 @@ export const uploadedPhotoIds = async () => {
   let cursor: string | undefined;
 
   do {
-    const page = await cloudinary.api.resources({
-      type: 'authenticated',
-      resource_type: 'image',
-      prefix: `${PHOTO_FOLDER}/`,
-      max_results: 500,
-      ...(cursor ? { next_cursor: cursor } : {}),
-    });
+    const page = await ask(
+      cloudinary.api.resources({
+        type: 'authenticated',
+        resource_type: 'image',
+        prefix: `${PHOTO_FOLDER}/`,
+        max_results: 500,
+        ...(cursor ? { next_cursor: cursor } : {}),
+      }),
+    );
 
     for (const resource of page.resources) ids.add(resource.public_id);
 
@@ -146,12 +149,6 @@ export const uploadedPhotoIds = async () => {
   } while (cursor);
 
   return ids;
-};
-
-export const errorText = (error: unknown) => {
-  const e = error as { error?: { message?: string }; message?: string };
-
-  return e?.error?.message ?? e?.message ?? String(error);
 };
 
 /**
@@ -163,14 +160,16 @@ export const uploadPhoto = async (path: string, file: string, watermark: boolean
   await requireConfigured();
 
   try {
-    const result = await cloudinary.uploader.upload(path, {
-      public_id: photoPublicId(file),
-      asset_folder: PHOTO_FOLDER,
-      type: 'authenticated',
-      overwrite: true,
-      invalidate: true,
-      eager: eagerFor(watermark),
-    });
+    const result = await ask(
+      cloudinary.uploader.upload(path, {
+        public_id: photoPublicId(file),
+        asset_folder: PHOTO_FOLDER,
+        type: 'authenticated',
+        overwrite: true,
+        invalidate: true,
+        eager: eagerFor(watermark),
+      }),
+    );
 
     return { width: result.width as number, height: result.height as number, bytes: result.bytes as number };
   } catch (error) {
@@ -186,11 +185,13 @@ export const deletePhotoFiles = async (file: string) => {
   await requireConfigured();
 
   const publicId = photoPublicId(file);
-  const result = await cloudinary.api.delete_resources([publicId], {
-    type: 'authenticated',
-    resource_type: 'image',
-    invalidate: true,
-  });
+  const result = await ask(
+    cloudinary.api.delete_resources([publicId], {
+      type: 'authenticated',
+      resource_type: 'image',
+      invalidate: true,
+    }),
+  );
   const outcome = (result.deleted as Record<string, string> | undefined)?.[publicId];
 
   if (outcome !== 'deleted' && outcome !== 'not_found')
@@ -206,15 +207,19 @@ export const regeneratePhoto = async (file: string, watermark: boolean) => {
 
   const publicId = photoPublicId(file);
 
-  await cloudinary.api.delete_resources([publicId], { type: 'authenticated', keep_original: true, invalidate: true });
-  await cloudinary.uploader.explicit(publicId, { type: 'authenticated', eager: eagerFor(watermark), invalidate: true });
+  await ask(
+    cloudinary.api.delete_resources([publicId], { type: 'authenticated', keep_original: true, invalidate: true }),
+  );
+  await ask(
+    cloudinary.uploader.explicit(publicId, { type: 'authenticated', eager: eagerFor(watermark), invalidate: true }),
+  );
 };
 
 /** Every named version of a photo: whether it exists in Cloudinary, its expected size, weight and a signed URL. */
 export const photoVersions = async (file: string, watermark: boolean, width: number, height: number) => {
   await requireConfigured();
 
-  const resource = await cloudinary.api.resource(photoPublicId(file), { type: 'authenticated' });
+  const resource = await ask(cloudinary.api.resource(photoPublicId(file), { type: 'authenticated' }));
   const derived = new Map<string, { bytes: number; format: string }>(
     (resource.derived ?? []).map((d: { transformation: string; bytes: number; format: string }) => [
       d.transformation.replace(/^t_/, ''),
@@ -270,23 +275,25 @@ export const applyWatermark = async (settings: WatermarkSettings, onStep: (messa
     onStep('Construyendo la marca de agua');
     await writeFile(tilePath, watermarkTileSvg(settings));
     onStep('Subiendo lina/watermark');
-    await cloudinary.uploader.upload(tilePath, {
-      public_id: WATERMARK_ID,
-      asset_folder: 'lina',
-      type: 'upload',
-      overwrite: true,
-      invalidate: true,
-    });
+    await ask(
+      cloudinary.uploader.upload(tilePath, {
+        public_id: WATERMARK_ID,
+        asset_folder: 'lina',
+        type: 'upload',
+        overwrite: true,
+        invalidate: true,
+      }),
+    );
 
     onStep('Actualizando las transformaciones');
 
     for (const [name, definition] of Object.entries(transformationsFor(settings))) {
       try {
-        await cloudinary.api.create_transformation(name, definition, { allowed_for_strict: true });
+        await ask(cloudinary.api.create_transformation(name, definition, { allowed_for_strict: true }));
       } catch (error) {
-        if ((error as { error?: { http_code?: number } })?.error?.http_code !== 409) throw error;
+        if (!(error instanceof CloudinaryError) || error.status !== 409) throw error;
 
-        await cloudinary.api.update_transformation(name, { unsafe_update: definition, allowed_for_strict: true });
+        await ask(cloudinary.api.update_transformation(name, { unsafe_update: definition, allowed_for_strict: true }));
       }
     }
 
@@ -302,7 +309,7 @@ export const applyWatermark = async (settings: WatermarkSettings, onStep: (messa
 export const planUsage = async (): Promise<PlanUsage | null> => {
   if (!(await configure())) return null;
 
-  const usage = await cloudinary.api.usage();
+  const usage = await ask(cloudinary.api.usage());
   const credits = usage.credits as { usage?: number; limit?: number } | undefined;
 
   return {
@@ -322,7 +329,7 @@ export const checkCloudinary = async (): Promise<CheckResult> => {
   const started = Date.now();
 
   try {
-    await cloudinary.api.ping();
+    await ask(cloudinary.api.ping());
     checks.push({ label: 'Admin API', ok: true, detail: `${Date.now() - started} ms` });
   } catch (error) {
     checks.push({ label: 'Admin API', ok: false, detail: errorText(error) });
@@ -332,10 +339,10 @@ export const checkCloudinary = async (): Promise<CheckResult> => {
 
   const { watermark: applied } = await readPlain();
   const [named, watermark, photos, usage] = await Promise.allSettled([
-    cloudinary.api.transformations({ named: true, max_results: 500 }),
-    cloudinary.api.resource(WATERMARK_ID, { type: 'upload' }),
+    ask(cloudinary.api.transformations({ named: true, max_results: 500 })),
+    ask(cloudinary.api.resource(WATERMARK_ID, { type: 'upload' })),
     uploadedPhotoIds(),
-    cloudinary.api.usage(),
+    ask(cloudinary.api.usage()),
   ]);
 
   if (named.status === 'fulfilled') {
@@ -359,7 +366,9 @@ export const checkCloudinary = async (): Promise<CheckResult> => {
     detail:
       watermark.status === 'fulfilled'
         ? `${WATERMARK_ID} · ${applied.width} px · ${applied.opacity} %`
-        : 'no está subida: aplícala en Configuración',
+        : (watermark.reason as CloudinaryError).status === 404
+          ? 'no está subida: aplícala en Configuración'
+          : errorText(watermark.reason),
   });
 
   checks.push({
