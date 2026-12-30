@@ -34,8 +34,13 @@ export const regenerate = async (photoId: string) => {
   return getVersions(photoId);
 };
 
-/** Regenerates the versions of every photo in Cloudinary, one by one (after a watermark change). */
+/**
+ * Regenerates the versions of every photo in Cloudinary, one by one (after a watermark change). The panel shows it as
+ * one task, like deleting a selection: a line per photo would push the errors out of sight.
+ */
 export const regenerateAll = async (send: (p: Progress) => void) => {
+  const progress = (stage: Progress['stage'], message: string) => send({ task: 'regenerate', stage, message });
+
   if (!(await configure())) throw new Error('Falta la CLOUDINARY_URL (Configuración).');
 
   const uploaded = await uploadedPhotoIds();
@@ -43,28 +48,28 @@ export const regenerateAll = async (send: (p: Progress) => void) => {
     p => uploaded.has(photoPublicId(p.file)),
   );
 
+  /** Files that could not be made again, by reason: Cloudinary usually refuses them all for the same one. */
+  const failed = new Map<string, Array<string>>();
+
   for (const [i, photo] of photos.entries()) {
-    send({
-      task: 'regenerate',
-      id: photo._id,
-      stage: 'running',
-      message: `${i + 1} de ${photos.length}: ${photo.file}`,
-    });
+    progress('running', `${i + 1} de ${photos.length}: ${photo.file}`);
 
     try {
       await regeneratePhoto(photo.file, photo.watermark ?? true);
       await markChanged([photo._id], false);
     } catch (error) {
-      send({
-        task: 'regenerate',
-        id: photo._id,
-        stage: 'error',
-        message: `${photo.file}: ${(error as Error).message}`,
-      });
+      const reason = (error as Error).message;
+
+      failed.set(reason, [...(failed.get(reason) ?? []), photo.file]);
     }
   }
 
-  send({ task: 'regenerate', stage: 'done', message: `${photos.length} fotos regeneradas` });
+  if (failed.size) {
+    const count = [...failed.values()].flat().length;
+    const list = [...failed].map(([reason, files]) => `${reason} (${files.join(', ')})`).join(' · ');
+
+    progress('error', `${count} de ${photos.length} fotos no se regeneraron: ${list}`);
+  } else progress('done', `${photos.length} fotos regeneradas`);
 
   return loadLibrary();
 };

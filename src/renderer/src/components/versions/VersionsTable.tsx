@@ -13,6 +13,8 @@ import type { PhotoVersions, VersionInfo } from '../../../../shared/api';
 
 type Props = {
   data: PhotoVersions | null;
+  /** Cloudinary could not be read. */
+  failed: boolean;
   /** Whether the photo carries the watermark (watermarked ladder and view) or only gets lina_page. */
   watermarked: boolean;
   preview: string;
@@ -91,6 +93,7 @@ const RowActions = ({ version }: { version: VersionInfo }) => {
  */
 export const VersionsTable = ({
   data,
+  failed,
   watermarked,
   preview,
   setPreview,
@@ -189,7 +192,7 @@ export const VersionsTable = ({
       </table>
       {!data && (
         <Typography variant='small' className='px-4 py-6 text-smoke'>
-          Leyendo Cloudinary…
+          {failed ? 'No se pudieron leer las versiones' : 'Leyendo Cloudinary…'}
         </Typography>
       )}
       <footer className='flex items-center gap-2.5 px-4 py-3'>

@@ -181,7 +181,12 @@ export const UploadDialog = ({ photos, onClose, onLibrary }: UploadProps) => {
       }
     }
 
-    onLibrary(await api.loadLibrary());
+    try {
+      onLibrary(await api.loadLibrary());
+    } catch (e) {
+      failed.push(`No se pudo recargar la biblioteca: ${(e as Error).message}`);
+    }
+
     setStep(null);
 
     if (failed.length) setError(failed.join(' · '));

@@ -183,7 +183,14 @@ export const PhotoDetailPage = ({ photo, library, viewed, onBack, onSave, setLib
         </Typography>
       )}
       <div className='flex items-start gap-7'>
-        <VersionPreview data={data} preview={preview} alt={photo.description} watermark={watermark}>
+        <VersionPreview
+          data={data}
+          failed={error !== null}
+          onRetry={() => void load()}
+          preview={preview}
+          alt={photo.description}
+          watermark={watermark}
+        >
           <ShotDataCard key={`${photo._id}-${replaced}`} photo={photo} onSave={onSave} disabled={busy === 'replace'} />
         </VersionPreview>
         <div className='flex min-w-0 flex-1 flex-col gap-5'>
@@ -224,6 +231,7 @@ export const PhotoDetailPage = ({ photo, library, viewed, onBack, onSave, setLib
           </section>
           <VersionsTable
             data={data}
+            failed={error !== null}
             watermarked={photo.watermark}
             preview={preview}
             setPreview={setPreview}

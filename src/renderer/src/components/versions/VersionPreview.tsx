@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { Typography } from 'polpo/components';
+import { Button, Typography } from 'polpo/components';
 import { LuFolder, LuImages, LuLock } from 'react-icons/lu';
 
 import { describeWatermark, formatBytes } from './format';
@@ -10,6 +10,9 @@ import type { PhotoVersions, WatermarkSettings } from '../../../../shared/api';
 
 type Props = {
   data: PhotoVersions | null;
+  /** Cloudinary could not be read: without `data` it offers to try again (the reason is above, in the page). */
+  failed: boolean;
+  onRetry: () => void;
   /** The name of the version shown. */
   preview: string;
   alt: string;
@@ -32,7 +35,7 @@ export const defaultPreview = (watermarked: boolean) => (watermarked ? 'lina_thu
  * Left column of "02 · Detalle de la foto": the chosen version with its label, the original's box, and
  * `children` below (Datos de toma). The versions table chooses what the preview shows.
  */
-export const VersionPreview = ({ data, preview, alt, watermark, children }: Props) => {
+export const VersionPreview = ({ data, failed, onRetry, preview, alt, watermark, children }: Props) => {
   const shown = data?.versions.find(v => v.name === preview && v.needed) ?? null;
 
   return (
@@ -46,6 +49,15 @@ export const VersionPreview = ({ data, preview, alt, watermark, children }: Prop
             draggable={false}
             className='size-full rounded-lg object-contain'
           />
+        ) : !data && failed ? (
+          <div className='flex flex-col items-center gap-3'>
+            <Typography variant='small' noPadding className='text-smoke'>
+              No se pudo leer Cloudinary
+            </Typography>
+            <Button color='primary' variant='outlined' size='small' onClick={onRetry}>
+              Reintentar
+            </Button>
+          </div>
         ) : (
           <Typography variant='small' noPadding className='text-smoke'>
             {data ? 'Esta versión aún no existe' : 'Leyendo Cloudinary…'}

@@ -110,6 +110,16 @@ const window = () => {
 /** Progress of long tasks, pushed to the window (see `onProgress` in the preload). */
 const send = (progress: Progress) => mainWindow?.webContents.send(CHANNELS.onProgress, progress);
 
+/** Runs a task that reports its progress; if it fails, its line in the panel ends as an error instead of running forever. */
+const tracked = async <T>(task: Progress['task'], run: () => Promise<T>): Promise<T> => {
+  try {
+    return await run();
+  } catch (error) {
+    send({ task, stage: 'error', message: (error as Error).message });
+    throw error;
+  }
+};
+
 const handle = <A extends Array<unknown>, R>(channel: string, fn: (...args: A) => Promise<R>) =>
   ipcMain.handle(channel, (_event, ...args) => fn(...(args as A)));
 
@@ -162,17 +172,19 @@ const registerIpc = () => {
   );
   handle(CHANNELS.getVersions, (photoId: string) => getVersions(photoId));
   handle(CHANNELS.regenerate, (photoId: string) => regenerate(photoId));
-  handle(CHANNELS.regenerateAll, () => regenerateAll(send));
+  handle(CHANNELS.regenerateAll, () => tracked('regenerate', () => regenerateAll(send)));
 
   handle(CHANNELS.watermarkTile, async (settings: WatermarkSettings) => watermarkTileSvg(settings));
   handle(CHANNELS.applyWatermark, async (settings: WatermarkSettings) => {
-    await applyWatermark(settings, message => send({ task: 'watermark', stage: 'running', message }));
+    await tracked('watermark', () =>
+      applyWatermark(settings, message => send({ task: 'watermark', stage: 'running', message })),
+    );
     send({ task: 'watermark', stage: 'done', message: 'Marca de agua aplicada' });
 
     return settingsView();
   });
 
-  handle(CHANNELS.publish, () => publish(send));
+  handle(CHANNELS.publish, () => tracked('publish', () => publish(send)));
   handle(CHANNELS.getChanges, (fresh?: boolean) => getChanges(fresh === true));
   handle(CHANNELS.discardChange, (id: string) => discardChange(id));
   handle(CHANNELS.undoDiscard, (id: string) => undoDiscard(id));

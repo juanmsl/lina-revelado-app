@@ -241,6 +241,9 @@ are about to change. The rules that always apply are in `.claude/CLAUDE.md`; the
 
 ## Photo detail
 
+- Nothing stays loading after a failure (2026-12-30). When Cloudinary cannot be read, the preview says so and offers
+  "Reintentar", and the versions table says it too. In the progress panel every task ends in "Lista" or "Error"
+  (`tracked` in `src/main/index.ts`), and regenerating every photo is one task that lists the ones that failed.
 - Photo detail (Figma "02 · Detalle de la foto", designed and built 2026-12-08, `pages/PhotoDetailPage.tsx`). 02
   stops being only the versions of a photo and becomes its detail page: everything about the photo, editable, plus
   its versions.
