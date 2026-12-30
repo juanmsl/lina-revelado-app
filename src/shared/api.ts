@@ -275,7 +275,7 @@ export type Progress = {
  */
 export type DeleteResult = { library: Library; cloudinaryErrors: Array<{ file: string; message: string }> };
 
-export type PublishResult = { signed: number; withoutFile: number; deployed: boolean; publishedAt: string };
+export type PublishResult = { signed: number; deployed: boolean; publishedAt: string };
 
 /** 06 · Publicar: one Sanity document changed since the last publication. */
 export type ChangeKind = 'edited' | 'order' | 'gallery' | 'new' | 'watermark' | 'deleted';

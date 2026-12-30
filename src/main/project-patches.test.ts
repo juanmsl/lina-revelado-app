@@ -127,3 +127,11 @@ describe('deleting several photos', () => {
     assert.deepEqual(deletionMutations(['x'], [], {}), [{ delete: { id: 'x' } }]);
   });
 });
+
+describe('the portrait of the home page', () => {
+  test('is never deleted, alone or in a selection', () => {
+    assert.throws(() => deletionMutations(['photo-lina'], [], {}), /^Error: Es el retrato/);
+    assert.throws(() => deletionMutations(['photo-a', 'photo-lina'], [], {}), /^Error: Una de ellas es el retrato/);
+    assert.deepEqual(deletionMutations(['photo-a'], [], {}), [{ delete: { id: 'photo-a' } }]);
+  });
+});

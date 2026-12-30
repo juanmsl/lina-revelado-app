@@ -79,7 +79,8 @@ export const regenerateAll = async (send: (p: Progress) => void) => {
  *
  * 1. Signs every size of every photo in Cloudinary, the same URLs the site's
  *    build plugin would sign, and saves them in the photo's `urls` field in
- *    Sanity (photos without a file in Cloudinary lose theirs).
+ *    Sanity. A photo without a file in Cloudinary stops it before writing
+ *    anything: it cannot have URLs, and the site's build fails without them.
  * 2. Calls the Vercel Deploy Hook, so the site rebuilds with the content as it
  *    is now. Its build reads the URLs from the content (lina-nieto, pnpm content).
  */
@@ -93,15 +94,24 @@ export const publish = async (send: (p: Progress) => void): Promise<PublishResul
 
   const uploaded = await uploadedPhotoIds();
   const photos = await query<Array<PhotoDoc>>('*[_type == "photo"]{ _id, file, width, height, watermark }');
-  const withFile = photos.filter(p => uploaded.has(photoPublicId(p.file)));
-  const withoutFile = photos.filter(p => !uploaded.has(photoPublicId(p.file)));
+  const withoutFile = photos.filter(p => !uploaded.has(photoPublicId(p.file))).map(p => p.file);
 
-  step(`Firmando ${withFile.length} fotos`);
+  if (withoutFile.length) {
+    const names =
+      withoutFile.slice(0, 5).join(', ') + (withoutFile.length > 5 ? ` y ${withoutFile.length - 5} más` : '');
 
-  const mutations = [
-    ...withFile.map(p => ({ patch: { id: p._id, set: { urls: siteUrls(p.file, p.watermark ?? true) } } })),
-    ...withoutFile.map(p => ({ patch: { id: p._id, unset: ['urls'] } })),
-  ];
+    throw new Error(
+      withoutFile.length === 1
+        ? `No se publicó nada: ${names} no tiene archivo en Cloudinary y el sitio no se puede construir sin él. Súbelo o elimina la foto.`
+        : `No se publicó nada: ${withoutFile.length} fotos no tienen archivo en Cloudinary (${names}) y el sitio no se puede construir sin ellos. Súbelos o elimina esas fotos.`,
+    );
+  }
+
+  step(`Firmando ${photos.length} fotos`);
+
+  const mutations = photos.map(p => ({
+    patch: { id: p._id, set: { urls: siteUrls(p.file, p.watermark ?? true) } },
+  }));
 
   for (let i = 0; i < mutations.length; i += 100) await mutate(mutations.slice(i, i + 100), { publishing: true });
 
@@ -142,5 +152,5 @@ export const publish = async (send: (p: Progress) => void): Promise<PublishResul
     message: deployed ? 'Publicado: Vercel está construyendo el sitio' : 'Direcciones firmadas en Sanity',
   });
 
-  return { signed: withFile.length, withoutFile: withoutFile.length, deployed, publishedAt };
+  return { signed: photos.length, deployed, publishedAt };
 };

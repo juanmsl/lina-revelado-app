@@ -36,7 +36,9 @@ export const NewProjectDialog = ({ library, categoryId, photos, onClose, onSubmi
 
   const categoryOf = library.categories.find(c => c.label === category);
   const coverPhoto = pool.find(p => label(p) === cover);
-  const ready = Boolean(categoryOf && title.trim() && summary.trim() && (photos === null || coverPhoto));
+  const ready = Boolean(
+    categoryOf && title.trim() && subtitle.trim() && summary.trim() && (photos === null || coverPhoto),
+  );
 
   const submit = async () => {
     if (!categoryOf) return;

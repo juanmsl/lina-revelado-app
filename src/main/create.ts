@@ -36,14 +36,15 @@ const ref = (id: string) => ({ _type: 'reference', _ref: id });
 
 /**
  * Creates a project at the end of the list. The site's build fails on a project
- * without cover, so it always starts with photos: the first is its cover and all
+ * without cover, title, subtitle or summary, so it always starts with photos: the first is its cover and all
  * of them fill its gallery, two per row.
  */
 export const insertProject = async (project: NewProject, photoIds: Array<string>) => {
   const title = project.title.trim();
+  const subtitle = project.subtitle.trim();
   const summary = project.summary.trim();
 
-  if (!title || !summary) throw new Error('El proyecto necesita título y resumen.');
+  if (!title || !subtitle || !summary) throw new Error('El proyecto necesita título, subtítulo y resumen.');
 
   if (!photoIds.length) throw new Error('El proyecto necesita al menos una foto para su portada.');
 
@@ -83,7 +84,7 @@ export const insertProject = async (project: NewProject, photoIds: Array<string>
         order: (existing.order ?? -1) + 1,
         category: ref(project.categoryId),
         title,
-        subtitle: project.subtitle.trim(),
+        subtitle,
         summary,
         facts,
         preview: [],
