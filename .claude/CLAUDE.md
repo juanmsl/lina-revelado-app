@@ -15,6 +15,7 @@ designs and develops it. It edits the content of https://linanieto.com, whose re
   detail, shot data, theme, app rail and grid zoom, Cotizador, look.
 - `docs/cotizador.md`: the spec of the Cotizador (quotes).
 - `docs/status.md`: what is built, how each part was checked, what was never tried with real data, open questions.
+- `.claude/skills/probar-revelado`: how to open the app with fake data, drive it and take screenshots.
 - `.claude/skills/polpo`: how to use the Polpo UI library. Use it for all UI, never another kit.
 
 ## Stack
@@ -43,7 +44,7 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
 - **Ask Juan before anything that touches real data**: writing to Sanity, deleting or regenerating photos, spending
   Cloudinary credits, publishing, sending an email or opening WhatsApp. `docs/status.md` lists what was never tried.
 - Never print or commit secrets. They are encrypted with `safeStorage` and never cross into the window.
-- Test with a throwaway `--user-data-dir` and a fake Sanity and Cloudinary. The real app data is in
+- Try the app with fake data: `pnpm try` (skill `probar-revelado`). The real app data is in
   `~/Library/Application Support/lina-revelado-app/`; deleting it resets the app.
 - Sanity documents are edited only from this app and written straight to published. Every write outside publishing goes
   through `mutate()`, which keeps the snapshot and the unpublished count. The shapes must match
@@ -63,9 +64,7 @@ Electron + electron-vite, React 19, TypeScript, Polpo UI, Tailwind v4. Node 24 a
 - Pass `useScrim()` to every Modal and ConfirmationModal; the scrim never uses `--color-ink`.
 - Shared code that the tests import at runtime uses `.ts` extensions.
 - `exifr` is bundled and cannot load `node:fs`: give it the file's bytes, never a path.
-- Checking the dev app: `electron-vite dev --remoteDebuggingPort` and CDP. Background clicks from computer use do not
-  reach the window, menu accelerators do not fire over CDP, and background screenshots can catch CSS transitions halfway
-  (inject `*{transition:none!important}`).
+- Background clicks from computer use do not reach the window, and menu accelerators do not fire over CDP (`pnpm try`).
 
 ## Keeping this file current
 
