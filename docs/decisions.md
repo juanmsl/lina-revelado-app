@@ -29,6 +29,8 @@ are about to change. The rules that always apply are in `.claude/CLAUDE.md`; the
   scripts, dependency or CLOUDINARY_URL, and its build fails if a photo has no `urls`. Everything in Cloudinary
   (transformations, watermark, uploads, versions, signing) is this app's job, and `watermark.ts` is the only
   implementation of the tile.
+- Publishing stops before writing anything when a photo has no file in Cloudinary (2026-12-30), and names it. It used to
+  take away its `urls` and call the Deploy Hook: the site's build failed while the app said "Publicado".
 - Uploads: web copy (JPEG, ≤ 3000 px, < 10 MB) made with Electron's nativeImage; never upload over a file name that
   already exists in Sanity.
 
@@ -51,6 +53,8 @@ are about to change. The rules that always apply are in `.claude/CLAUDE.md`; the
     site is consistent.
   - Photos in "03 · Sin organizar" are not deleted with this flow: "Quitar de la lista" already removes the local
     copy.
+  - The portrait of the home page (`photo-lina`) cannot be deleted (2026-12-30): no document points to it, but the site's
+    build needs it. "Reemplazar archivo" changes it.
   - Ask Juan before deleting a real photo while testing.
 
 ## Deleting several photos
@@ -109,7 +113,8 @@ are about to change. The rules that always apply are in `.claude/CLAUDE.md`; the
   regenerated or gets a new file. Not shared with the site.
 - Multi-select in 01: checkbox or ⌘/⇧-click (deleting the selection: see Deleting several photos). The bar's "Subir N a Cloudinary" asks for the file of each photo
   without one and regenerates the "Cambió" ones, after a confirmation (it spends credits).
-- New projects and categories are created from the app (project-<slug>, category-<key>, at the end of the order).
+- New projects and categories are created from the app (project-<slug>, category-<key>, at the end of the order). A
+  project needs a subtitle (2026-12-30): its page on the site fails without one.
   The site's build fails on a project without cover, so a project is only created with a photo: from the library it
   asks for the cover; from 03 it is created when its first photo uploads. "Solo asignar" in 03 only remembers the
   project on the inbox item (inbox.json): nothing is written to Sanity before uploading.

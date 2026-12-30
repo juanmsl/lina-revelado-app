@@ -30,6 +30,9 @@ export const PROJECT_REFS = `_id, _type, _rev, title, label,
   "gallery": gallery[]{ _key, "refs": photos[]._ref },
   "preview": preview[]{ _key, "refs": photos[]._ref }`;
 
+/** Lina's portrait on the home page and the site's share image. No document points to it, but the build needs it. */
+const PORTRAIT_ID = 'photo-lina';
+
 /** Every photo a project shows (cover, gallery, preview, blue to color). */
 export const photosOf = (p: Referrer) =>
   new Set(
@@ -87,7 +90,7 @@ export const patchWithout = (project: Referrer, photoIds: Array<string>, newCove
 /**
  * Everything Sanity has to do to delete photos, as one transaction: one patch per project that uses any of them, then
  * the deletes. A service that is off just loses its photo. Throws, before anything is written, when a service on the
- * site or another document uses one of the photos, when a project would be left without photos (the site's build
+ * site or another document uses one of the photos, when one is the portrait of the home page, when a project would be left without photos (the site's build
  * fails on a project without cover) or when a new cover is missing.
  */
 export const deletionMutations = (
@@ -96,6 +99,13 @@ export const deletionMutations = (
   newCovers: Record<string, string>,
 ) => {
   const leaving = new Set(photoIds);
+
+  if (leaving.has(PORTRAIT_ID)) {
+    throw new Error(
+      `${leaving.size === 1 ? 'Es' : 'Una de ellas es'} el retrato de la página de inicio y el sitio no se puede construir sin él: no se eliminó nada. Para cambiarlo, usa «Reemplazar archivo» en su detalle.`,
+    );
+  }
+
   const categories = referrers
     .filter(r => r._type === 'category')
     .map(category => ({

@@ -35,7 +35,8 @@ Only one can be open at a time. If `start` says it is already open and this sess
 ## What it starts with
 
 13 photos (one without a file in Cloudinary, one "Cambió", one without watermark, one in no project), 4 projects, 3
-categories with a service each, 2 unpublished changes and the 12 seed quotes. The data is in `scripts/fake/content.mjs`:
+categories with a service each, 2 unpublished changes and the 12 seed quotes. Publishing refuses until `park-walk.jpg`, the
+one without a file, is uploaded or deleted. The data is in `scripts/fake/content.mjs`:
 add there what a new case needs. File dialogs answer by themselves: two drawn photos to import, and the suggested path to
 save. The PDFs and the drawn photos stay in the folder that `start` prints.
 
