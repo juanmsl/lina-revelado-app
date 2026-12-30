@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.5.1 · 2026-12-30
+
+## What's Changed
+* Slim down CLAUDE.md by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/57
+* Try the app with fake data by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/58
+* Show why Cloudinary failed by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/59
+* Do not stay loading after a failure by @juanmsl in https://github.com/juanmsl/lina-revelado-app/pull/60
+
+
+**Full Changelog**: https://github.com/juanmsl/lina-revelado-app/compare/v0.5.0...v0.5.1
+
 ## v0.5.0 · 2026-12-23
 
 ## What's Changed
