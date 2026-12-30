@@ -120,7 +120,8 @@ src/
                    versions/ (02) and settings/ (04)
 ```
 
-`scripts/seed-quotes.ts` writes example quotes for development. `docs/` holds the specs of what is designed and being built (`cotizador.md`).
+`scripts/seed-quotes.ts` writes example quotes for development. `docs/` holds the Cotizador's
+spec (`cotizador.md`), the decisions behind each part (`decisions.md`) and what is built and checked (`status.md`).
 
 ## Settings and secrets
 
@@ -292,7 +293,7 @@ The screens follow the Figma file:
   for Revelado) and WhatsApp; Lina sets her real rates in Tarifas and her details in Datos del PDF. Open: a backup
   "Exportar", the LN monogram in the PDF, quotes on more than one Mac. Spec, calculation, statuses and stages in
   [`docs/cotizador.md`](docs/cotizador.md).
-- Show the Vercel deployment's progress after publishing (see `.claude/CLAUDE.md` → Status for the options).
+- Show the Vercel deployment's progress after publishing (see [`docs/status.md`](docs/status.md) for the options).
 - Try deleting several real photos.
 - Try "Datos de toma" with a real photo: editing it, "Restablecer" and replacing its file.
 - Try 06 · Publicar with real data: discarding, undoing, discarding a watermark change (regenerates) and

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { app } from 'electron';
 
 /**
- * How each Sanity document was at the last publication (option A of "Publish review" in .claude/CLAUDE.md).
+ * How each Sanity document was at the last publication (option A of "Publish review" in docs/decisions.md).
  *
  * The first time the app writes a document after a publication, `sanity.ts` saves it here as it was just before
  * that write: `null` when it did not exist yet. 06 · Publicar compares it with the current document and
