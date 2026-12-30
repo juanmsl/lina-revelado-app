@@ -24,6 +24,7 @@ pnpm build     # type check + build to out/
 pnpm start     # run the built app
 pnpm lint      # ESLint (polpo-eslint-config)
 pnpm test      # unit tests of the quote math, the shot data, the project patches and helpers (node --test, src/**/*.test.ts)
+pnpm try start    # dev only: the built app with fake data and services, to try any flow (pnpm try help)
 pnpm seed:quotes  # dev only: writes 12 example quotes to the local quotes.json (--force replaces, --empty deletes)
 pnpm dist      # build + package for macOS: dist/Revelado-<version>-<arch>.dmg and .zip
 ```
@@ -121,7 +122,9 @@ src/
                    versions/ (02) and settings/ (04)
 ```
 
-`scripts/seed-quotes.ts` writes example quotes for development. `docs/` holds the Cotizador's
+`scripts/seed-quotes.ts` writes example quotes for development. `scripts/try-app.mjs` opens the app with fake data and
+drives its window: `scripts/fake/` replaces Sanity, Cloudinary, Resend, Vercel, the Keychain and the file dialogs, and
+refuses any other address (how to use it: `.claude/skills/probar-revelado`). `docs/` holds the Cotizador's
 spec (`cotizador.md`), the decisions behind each part (`decisions.md`) and what is built and checked (`status.md`).
 
 ## Settings and secrets

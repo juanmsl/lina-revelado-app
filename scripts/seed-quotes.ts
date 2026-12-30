@@ -23,7 +23,9 @@ import {
   type StoredStatus,
 } from '../src/shared/quotes.ts';
 
-const file = join(homedir(), 'Library', 'Application Support', 'lina-revelado-app', 'quotes.json');
+// try-app.mjs points it at its throwaway folder.
+const folder = process.env.REVELADO_DATA_DIR ?? join(homedir(), 'Library', 'Application Support', 'lina-revelado-app');
+const file = join(folder, 'quotes.json');
 const args = new Set(process.argv.slice(2));
 
 if (args.has('--empty')) {
