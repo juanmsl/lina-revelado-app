@@ -166,7 +166,7 @@ test('email and WhatsApp texts', () => {
   assert.equal(whatsappNumber('310 456 7890'), '573104567890');
   assert.equal(whatsappNumber('+57 310 456 7890'), '573104567890');
   assert.equal(
-    studioFooter({ email: 'contacto@linanieto.com', whatsapp: '', instagram: '@lix_marie' }),
-    'linanieto.com · contacto@linanieto.com · @lix_marie',
+    studioFooter({ email: 'contacto@linanieto.com', whatsapp: '', instagram: '@soylinanieto' }),
+    'linanieto.com · contacto@linanieto.com · @soylinanieto',
   );
 });
