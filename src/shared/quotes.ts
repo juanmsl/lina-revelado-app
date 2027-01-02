@@ -135,7 +135,7 @@ export const DEFAULT_STUDIO: StudioSettings = {
   name: 'Lina María Nieto Gómez',
   email: 'contacto@linanieto.com',
   whatsapp: '',
-  instagram: '@lix_marie',
+  instagram: '@soylinanieto',
   theme: 'light',
   folder: '',
   whatsappMessage: true,
